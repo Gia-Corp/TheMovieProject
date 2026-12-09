@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from jwt import PyJWTError, decode, encode
 
 
-class JWTHandler:
+class JWTProvider:
     def __init__(
         self,
         secret_key,

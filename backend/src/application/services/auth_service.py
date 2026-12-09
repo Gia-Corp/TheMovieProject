@@ -4,15 +4,15 @@ from typing import Optional
 from fastapi import HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
-from src.application.auth import JWTHandler
+from src.application.auth import TokenProvider
 from src.application.repos import UserRepository
 from src.domain import User
 
 
 class AuthService:
-    def __init__(self, user_repo: UserRepository, jwt_handler: JWTHandler):
+    def __init__(self, user_repo: UserRepository, token_provider: TokenProvider):
         self._user_repo = user_repo
-        self._jwt_handler = jwt_handler
+        self._token_provider = token_provider
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         return bcrypt.checkpw(
@@ -25,10 +25,10 @@ class AuthService:
         if not self.verify_password(form_data.password, user.hashed_password):
             raise HTTPException(status_code=401, detail="Credenciales incorrectas")
 
-        access_token = self._jwt_handler.create_access_token(
+        access_token = self._token_provider.create_access_token(
             {"sub": str(user.id), "role": user.role}
         )
-        refresh_token = self._jwt_handler.create_refresh_token(
+        refresh_token = self._token_provider.create_refresh_token(
             {"sub": str(user.id), "role": user.role}
         )
 
@@ -38,13 +38,13 @@ class AuthService:
         if not refresh_token:
             raise HTTPException(status_code=401)
 
-        payload = self._jwt_handler.verify_token(refresh_token, "refresh")
+        payload = self._token_provider.verify_token(refresh_token, "refresh")
         if not payload:
             raise HTTPException(
                 status_code=401, detail="Refresh token inválido o expirado"
             )
 
-        new_access_token = self._jwt_handler.create_access_token(
+        new_access_token = self._token_provider.create_access_token(
             {"sub": payload["sub"], "role": payload["role"]}
         )
 

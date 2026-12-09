@@ -9,8 +9,8 @@ Respetá la dirección de las dependencias que ya existe:
 | Capa | Ruta | Responsabilidad |
 | --- | --- | --- |
 | Dominio | `src/domain/` | Dataclasses (`Movie`, `User`, `WatchEvent`) e invariantes en `__post_init__` / `validate`. |
-| Aplicación | `src/application/` | Services (casos de uso), DTOs Pydantic, assemblers, paginación, JWT y excepciones HTTP. |
-| Infra | `src/infra/` | Repos (`src/infra/repos/`) de Google Sheets y OMDb, controllers (adaptadores de entrada HTTP) y logging. Traducen filas a entidades y al revés. |
+| Aplicación | `src/application/` | Services (casos de uso), DTOs Pydantic, assemblers, paginación, interfaces (`TokenProvider`) y excepciones HTTP. |
+| Infra | `src/infra/` | Repos (`src/infra/repos/`) de Google Sheets y OMDb, implementación de JWT (`src/infra/auth/`), controllers (adaptadores de entrada HTTP) y logging. Traducen filas a entidades y al revés. |
 | Composición | `src/dependencies.py`, `src/api.py`, `src/settings.py` | Singletons, `Depends` y la app. |
 
 - Un controller (en `src/infra/controllers/`) adapta HTTP: valida el contrato, llama al service y arma la respuesta. No accede a `gspread` ni a `httpx`.
@@ -59,7 +59,7 @@ Un spreadsheet (`SHEET_NAME`), tres hojas fijas en `dependencies.py`:
 
 - Login: form OAuth2 (`username` = email). Contraseñas con `bcrypt`. No las loguees ni las devuelvas.
 - Access token JWT en el body (`sub`, `role`, `type=access`). Refresh token en cookie `refresh_token`: `HttpOnly`, `Secure`, `SameSite=lax`. No muevas el refresh a un header ni a `localStorage`.
-- `JWTHandler.verify_token` exige el `type` correcto. Un refresh no sirve como access.
+- `JWTProvider.verify_token` exige el `type` correcto. Un refresh no sirve como access.
 - CORS solo permite `FRONTEND_URL`, con credenciales.
 - Configuración solo por entorno, leída en `src/settings.py` (`JWT_*`, `SHEET_*`, `MOVIE_API_*`, `FRONTEND_URL`). No copies credenciales al repo ni a tests.
 

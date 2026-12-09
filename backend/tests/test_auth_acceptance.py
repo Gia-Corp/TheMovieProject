@@ -1,7 +1,7 @@
 import bcrypt
 from fastapi.testclient import TestClient
 
-from src.application.auth import JWTHandler
+from src.infra import JWTProvider
 
 
 def _hash_password(password: str) -> str:
@@ -66,7 +66,7 @@ class TestAuthAcceptance:
         assert "timestamp" in response.json()
 
     def test_refresh_returns_a_new_access_token(
-        self, client: TestClient, fake_repos, jwt_handler: JWTHandler
+        self, client: TestClient, fake_repos, jwt_provider: JWTProvider
     ) -> None:
         password = "secret"
         fake_repos.make_user(
@@ -87,7 +87,7 @@ class TestAuthAcceptance:
         assert response.status_code == 200
         body = response.json()
         assert body["token_type"] == "bearer"
-        payload = jwt_handler.verify_token(body["access_token"], "access")
+        payload = jwt_provider.verify_token(body["access_token"], "access")
         assert payload is not None
         assert payload["sub"] == "1"
         assert body["user"]["id"] == 1
@@ -101,10 +101,10 @@ class TestAuthAcceptance:
         assert "message" in response.json()
 
     def test_refresh_rejects_access_token_used_as_refresh(
-        self, client: TestClient, fake_repos, jwt_handler: JWTHandler
+        self, client: TestClient, fake_repos, jwt_provider: JWTProvider
     ) -> None:
         user = fake_repos.make_user(user_id=1, role="user")
-        access_token = jwt_handler.create_access_token(
+        access_token = jwt_provider.create_access_token(
             {"sub": str(user.id), "role": user.role}
         )
         client.cookies.set("refresh_token", access_token)

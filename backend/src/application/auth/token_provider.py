@@ -1,0 +1,9 @@
+from typing import Optional, Protocol
+
+
+class TokenProvider(Protocol):
+    def create_access_token(self, data: dict) -> str: ...
+
+    def create_refresh_token(self, data: dict) -> str: ...
+
+    def verify_token(self, token: str, token_type: str) -> Optional[dict]: ...

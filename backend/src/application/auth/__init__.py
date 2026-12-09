@@ -1,3 +1,3 @@
-from .jwt_handler import JWTHandler
+from .token_provider import TokenProvider
 
-__all__ = ["JWTHandler"]
+__all__ = ["TokenProvider"]

@@ -7,8 +7,9 @@ from .infra import (
     OMDBMovieRepository,
     GoogleSheetsUserRepository,
     GoogleSheetsWatchEventRepository,
+    JWTProvider,
 )
-from .application.auth import JWTHandler
+from .application.auth import TokenProvider
 from .application.repos import (
     ExternalMovieRepository,
     MovieRepository,
@@ -52,8 +53,8 @@ def get_watch_event_repo():
 
 
 @lru_cache
-def get_jwt_handler():
-    return JWTHandler(
+def get_token_provider():
+    return JWTProvider(
         settings.JWT_SECRET_KEY,
         settings.JWT_ALGORITHM,
         settings.ACCESS_TOKEN_EXPIRE_MINUTES,
@@ -92,9 +93,9 @@ def get_watch_event_service(
 
 def get_auth_service(
     user_repo: UserRepository = Depends(get_user_repo),
-    jwt_handler: JWTHandler = Depends(get_jwt_handler),
+    token_provider: TokenProvider = Depends(get_token_provider),
 ) -> AuthService:
-    return AuthService(user_repo, jwt_handler)
+    return AuthService(user_repo, token_provider)
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -102,10 +103,10 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
-    jwt_handler: JWTHandler = Depends(get_jwt_handler),
+    token_provider: TokenProvider = Depends(get_token_provider),
     user_repo: UserRepository = Depends(get_user_repo),
 ):
-    payload = jwt_handler.verify_token(token, "access")
+    payload = token_provider.verify_token(token, "access")
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

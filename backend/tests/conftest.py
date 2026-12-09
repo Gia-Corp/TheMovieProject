@@ -4,17 +4,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api import api
-from src.application.auth import JWTHandler
 from src.application.pagination import Page
 from src.domain import Movie, User, WatchEvent
 from src.dependencies import (
     get_external_api_movie_repo,
-    get_jwt_handler,
+    get_token_provider,
     get_movie_repo,
     get_user_repo,
     get_watch_event_repo,
 )
 from src.infra import (
+    JWTProvider,
     MovieNotFoundError,
     PageOutOfBoundsError,
     UserNotFoundError,
@@ -299,17 +299,17 @@ def fake_repos() -> FakeRepositories:
 
 
 @pytest.fixture
-def jwt_handler() -> JWTHandler:
-    return JWTHandler("test-secret-long-enough-0123456789", "HS256", 30, 7)
+def jwt_provider() -> JWTProvider:
+    return JWTProvider("test-secret-long-enough-0123456789", "HS256", 30, 7)
 
 
 @pytest.fixture
 def auth_headers(
-    jwt_handler: JWTHandler, fake_repos: FakeRepositories
+    jwt_provider: JWTProvider, fake_repos: FakeRepositories
 ) -> Callable[[int], dict[str, str]]:
     def _auth_headers(user_id: int = 1) -> dict[str, str]:
         user = fake_repos.users.get_by_id(user_id)
-        access_token = jwt_handler.create_access_token(
+        access_token = jwt_provider.create_access_token(
             {"sub": str(user.id), "role": user.role}
         )
         return {"Authorization": f"Bearer {access_token}"}
@@ -319,7 +319,7 @@ def auth_headers(
 
 @pytest.fixture
 def client(
-    jwt_handler: JWTHandler, fake_repos: FakeRepositories
+    jwt_provider: JWTProvider, fake_repos: FakeRepositories
 ) -> Iterator[TestClient]:
     def override_get_movie_repo() -> FakeMovieRepository:
         return fake_repos.movies
@@ -333,8 +333,8 @@ def client(
     def override_get_external_movie_repo() -> FakeExternalMovieRepository:
         return fake_repos.external_api
 
-    def override_get_jwt_handler() -> JWTHandler:
-        return jwt_handler
+    def override_get_token_provider() -> JWTProvider:
+        return jwt_provider
 
     api.dependency_overrides[get_movie_repo] = override_get_movie_repo
     api.dependency_overrides[get_user_repo] = override_get_user_repo
@@ -342,7 +342,7 @@ def client(
     api.dependency_overrides[get_external_api_movie_repo] = (
         override_get_external_movie_repo
     )
-    api.dependency_overrides[get_jwt_handler] = override_get_jwt_handler
+    api.dependency_overrides[get_token_provider] = override_get_token_provider
 
     with TestClient(api, base_url="https://testserver") as test_client:
         yield test_client
