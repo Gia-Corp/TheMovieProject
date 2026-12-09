@@ -10,7 +10,7 @@ Respetá la dirección de las dependencias que ya existe:
 | --- | --- | --- |
 | Dominio | `src/domain/` | Dataclasses (`Movie`, `User`, `WatchEvent`) e invariantes en `__post_init__` / `validate`. |
 | Aplicación | `src/application/` | Services (casos de uso), DTOs Pydantic, assemblers, paginación, JWT y excepciones HTTP. |
-| Infra | `src/infra/` | Google Sheets, OMDb y controllers (adaptadores de entrada HTTP). Traducen filas a entidades y al revés. |
+| Infra | `src/infra/` | Repos (`src/infra/repos/`) de Google Sheets y OMDb, controllers (adaptadores de entrada HTTP) y logging. Traducen filas a entidades y al revés. |
 | Composición | `src/dependencies.py`, `src/api.py`, `src/settings.py` | Singletons, `Depends` y la app. |
 
 - Un controller (en `src/infra/controllers/`) adapta HTTP: valida el contrato, llama al service y arma la respuesta. No accede a `gspread` ni a `httpx`.

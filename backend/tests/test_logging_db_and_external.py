@@ -9,8 +9,7 @@ import httpx
 import pytest
 
 from src.domain import Movie
-from src.infra import ExternalAPIMovieRepository
-from src.infra.google_sheets_movie_repository import GoogleSheetsMovieRepository
+from src.infra import ExternalAPIMovieRepository, GoogleSheetsMovieRepository
 from src.infra.logging import JsonFormatter
 from src.infra.logging.context import set_request_id
 

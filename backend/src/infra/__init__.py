@@ -1,19 +1,16 @@
-from .google_sheets_movie_repository import (
+from .repos import (
     GoogleSheetsMovieRepository,
     PageOutOfBoundsError,
     MovieNotFoundError,
     MovieAlreadyExistsError,
-)
-from .google_sheets_user_repository import (
     GoogleSheetsUserRepository,
     UserNotFoundError,
     NotOwnUserError,
-)
-from .google_sheets_watch_event_repository import (
     GoogleSheetsWatchEventRepository,
     WatchEventNotFoundError,
+    WatchEventAlreadyExistsError,
+    ExternalAPIMovieRepository,
 )
-from .external_api_movie_repository import ExternalAPIMovieRepository
 
 __all__ = [
     "GoogleSheetsMovieRepository",
@@ -25,5 +22,6 @@ __all__ = [
     "UserNotFoundError",
     "GoogleSheetsWatchEventRepository",
     "WatchEventNotFoundError",
+    "WatchEventAlreadyExistsError",
     "NotOwnUserError",
 ]

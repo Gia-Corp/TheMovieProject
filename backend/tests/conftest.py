@@ -18,9 +18,9 @@ from src.infra import (
     MovieNotFoundError,
     PageOutOfBoundsError,
     UserNotFoundError,
+    WatchEventAlreadyExistsError,
     WatchEventNotFoundError,
 )
-from src.infra.google_sheets_watch_event_repository import WatchEventAlreadyExistsError
 
 
 class FakeMovieRepository:
