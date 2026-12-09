@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi import FastAPI
 import src.settings as settings
-from .application.controllers import (
+from .infra.controllers import (
     movies_controller,
     auth_controller,
     watch_events_controller,

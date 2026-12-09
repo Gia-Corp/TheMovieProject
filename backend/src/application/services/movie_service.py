@@ -1,0 +1,131 @@
+import math
+from typing import Optional
+
+from src.application.dtos import CreateMovieDTO, UpdateMovieDTO
+from src.application.pagination import Page
+from src.domain import Movie, WatchEvent
+from src.infra import (
+    ExternalAPIMovieRepository,
+    GoogleSheetsMovieRepository,
+    GoogleSheetsUserRepository,
+    GoogleSheetsWatchEventRepository,
+    MovieAlreadyExistsError,
+    PageOutOfBoundsError,
+    UserNotFoundError,
+)
+
+
+class MovieService:
+    def __init__(
+        self,
+        movie_repo: GoogleSheetsMovieRepository,
+        user_repo: GoogleSheetsUserRepository,
+        watch_event_repo: GoogleSheetsWatchEventRepository,
+        external_api_movie_repo: ExternalAPIMovieRepository,
+    ):
+        self._movie_repo = movie_repo
+        self._user_repo = user_repo
+        self._watch_event_repo = watch_event_repo
+        self._external_api_movie_repo = external_api_movie_repo
+
+    # MIN = 3 CALLS, MAX = 5 CALLS
+    def get_movies(
+        self,
+        page: Page,
+        title: Optional[str] = None,
+        director: Optional[str] = None,
+        year: Optional[int] = None,
+        genre: Optional[str] = None,
+    ) -> tuple[list[Movie], int]:
+        if title or director or year is not None or genre:
+            movies = self._movie_repo.get_all_by_criteria(  # 1 CALL
+                title, director, year, genre
+            )
+
+            start = page.number * page.size - page.size
+            end = page.number * page.size
+            movie_count = len(movies)
+
+            page_count = math.ceil(movie_count / page.size)
+            if page.number > page_count:
+                raise PageOutOfBoundsError()
+
+            movies = movies[start:end]
+        else:
+            movies = self._movie_repo.get_all_by_page(page)  # 2 CALLS
+            movie_count = self._movie_repo.total_movies()  # 1 CALL
+
+        return movies, movie_count
+
+    # 1 CALL
+    def get_movie(self, movie_id: int) -> Movie:
+        return self._movie_repo.get_by_id(movie_id)  # 1 CALL
+
+    # 7 CALLS
+    async def create_movie(self, movie_dto: CreateMovieDTO) -> Movie:
+        movie_exists = self._movie_repo.exists_by_title(movie_dto.title)  # 1 CALL
+        if movie_exists:
+            raise MovieAlreadyExistsError()
+
+        movie_info = await self._external_api_movie_repo.get_by_title_and_year(
+            movie_dto.title, movie_dto.year
+        )  # 1 CALL
+
+        if movie_dto.watched_by:
+            users_exist = self._user_repo.all_exist(movie_dto.watched_by)  # 1 CALL
+            if not users_exist:
+                raise UserNotFoundError()
+
+        genre = movie_dto.genre or movie_info.get("Genre")
+
+        movie = Movie(
+            id=1,
+            title=movie_info["Title"],
+            director=movie_info["Director"],
+            year=int(movie_info["Year"]),
+            runtime=movie_info["Runtime"] if movie_info["Runtime"] != "N/A" else None,
+            plot=movie_info["Plot"] if movie_info["Plot"] != "N/A" else None,
+            poster_url=movie_info["Poster"] if movie_info["Poster"] != "N/A" else None,
+            genre=genre if genre and genre != "N/A" else None,
+        )
+        movie = self._movie_repo.add(movie)  # 2 CALLS
+
+        watch_events = [
+            WatchEvent(movie_id=movie.id, user_id=u) for u in movie_dto.watched_by
+        ]
+        self._watch_event_repo.add_many(watch_events)  # 2 CALLS
+
+        return movie
+
+    # 3 CALLS
+    def update_movie(self, movie_id: int, movie_dto: UpdateMovieDTO) -> Movie:
+        movie = self._movie_repo.get_by_id(movie_id)  # 1 CALL
+
+        if movie_dto.title:
+            movie.title = movie_dto.title
+
+        if movie_dto.director:
+            movie.director = movie_dto.director
+
+        if movie_dto.year:
+            movie.year = movie_dto.year
+
+        if movie_dto.runtime:
+            movie.runtime = movie_dto.runtime
+
+        if movie_dto.plot:
+            movie.plot = movie_dto.plot
+
+        if movie_dto.poster_url:
+            movie.poster_url = movie_dto.poster_url
+
+        if movie_dto.genre:
+            movie.genre = movie_dto.genre
+
+        movie.validate()
+        return self._movie_repo.save(movie)  # 2 CALLS
+
+    # 4 CALLS
+    def delete_movie(self, movie_id: int) -> None:
+        self._movie_repo.delete(movie_id)  # 2 CALLS
+        self._watch_event_repo.delete_by_movie_id(movie_id)  # 2 CALLS

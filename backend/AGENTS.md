@@ -9,11 +9,12 @@ Respetá la dirección de las dependencias que ya existe:
 | Capa | Ruta | Responsabilidad |
 | --- | --- | --- |
 | Dominio | `src/domain/` | Dataclasses (`Movie`, `User`, `WatchEvent`) e invariantes en `__post_init__` / `validate`. |
-| Aplicación | `src/application/` | Controllers, DTOs Pydantic, assemblers, paginación, JWT y excepciones HTTP. |
-| Infra | `src/infra/` | Google Sheets y OMDb. Traducen filas a entidades y al revés. |
+| Aplicación | `src/application/` | Services (casos de uso), DTOs Pydantic, assemblers, paginación, JWT y excepciones HTTP. |
+| Infra | `src/infra/` | Google Sheets, OMDb y controllers (adaptadores de entrada HTTP). Traducen filas a entidades y al revés. |
 | Composición | `src/dependencies.py`, `src/api.py`, `src/settings.py` | Singletons, `Depends` y la app. |
 
-- Un controller orquesta: valida el contrato, llama repos, arma la respuesta. No accede a `gspread` ni a `httpx`.
+- Un controller (en `src/infra/controllers/`) adapta HTTP: valida el contrato, llama al service y arma la respuesta. No accede a `gspread` ni a `httpx`.
+- La lógica de negocio vive en los services (`src/application/services/`). Los controllers no la duplican.
 - La regla de negocio que pertenece a la entidad va en el dominio. El mapeo de columnas va en el repositorio.
 - Los assemblers (`src/application/assemble/`) arman DTOs de lectura a partir de entidades ya cargadas. No hacen I/O.
 - Los repos se inyectan con `Depends(get_*_repo)` desde `src/dependencies.py`. No instancies `gspread` en otro módulo.
@@ -22,7 +23,7 @@ Respetá la dirección de las dependencias que ya existe:
 
 ## API
 
-Routers en `src/application/controllers/`, registrados en `src/api.py`:
+Routers en `src/infra/controllers/`, registrados en `src/api.py`:
 
 - `/auth`: `login`, `refresh`, `logout`.
 - `/api`: movies, users, watch events.

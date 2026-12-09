@@ -9,6 +9,12 @@ from .infra import (
     GoogleSheetsWatchEventRepository,
 )
 from .application.auth import JWTHandler
+from .application.services import (
+    AuthService,
+    MovieService,
+    UserService,
+    WatchEventService,
+)
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
@@ -47,6 +53,42 @@ def get_jwt_handler():
         settings.ACCESS_TOKEN_EXPIRE_MINUTES,
         settings.REFRESH_TOKEN_EXPIRE_DAYS,
     )
+
+
+def get_movie_service(
+    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
+    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+    external_api_movie_repo: ExternalAPIMovieRepository = Depends(
+        get_external_api_movie_repo
+    ),
+) -> MovieService:
+    return MovieService(
+        movie_repo, user_repo, watch_event_repo, external_api_movie_repo
+    )
+
+
+def get_user_service(
+    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
+    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+) -> UserService:
+    return UserService(user_repo, movie_repo, watch_event_repo)
+
+
+def get_watch_event_service(
+    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
+    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+) -> WatchEventService:
+    return WatchEventService(movie_repo, user_repo, watch_event_repo)
+
+
+def get_auth_service(
+    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    jwt_handler: JWTHandler = Depends(get_jwt_handler),
+) -> AuthService:
+    return AuthService(user_repo, jwt_handler)
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
