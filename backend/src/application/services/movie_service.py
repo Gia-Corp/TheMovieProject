@@ -3,12 +3,14 @@ from typing import Optional
 
 from src.application.dtos import CreateMovieDTO, UpdateMovieDTO
 from src.application.pagination import Page
+from src.application.repos import (
+    ExternalMovieRepository,
+    MovieRepository,
+    UserRepository,
+    WatchEventRepository,
+)
 from src.domain import Movie, WatchEvent
 from src.infra import (
-    ExternalAPIMovieRepository,
-    GoogleSheetsMovieRepository,
-    GoogleSheetsUserRepository,
-    GoogleSheetsWatchEventRepository,
     MovieAlreadyExistsError,
     PageOutOfBoundsError,
     UserNotFoundError,
@@ -18,10 +20,10 @@ from src.infra import (
 class MovieService:
     def __init__(
         self,
-        movie_repo: GoogleSheetsMovieRepository,
-        user_repo: GoogleSheetsUserRepository,
-        watch_event_repo: GoogleSheetsWatchEventRepository,
-        external_api_movie_repo: ExternalAPIMovieRepository,
+        movie_repo: MovieRepository,
+        user_repo: UserRepository,
+        watch_event_repo: WatchEventRepository,
+        external_api_movie_repo: ExternalMovieRepository,
     ):
         self._movie_repo = movie_repo
         self._user_repo = user_repo

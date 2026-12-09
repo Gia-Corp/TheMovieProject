@@ -27,7 +27,7 @@ Variables opcionales:
 import asyncio
 import httpx
 import os
-from src.infra import ExternalAPIMovieRepository
+from src.infra import OMDBMovieRepository
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -103,7 +103,7 @@ async def patch_genre(client, movie_id, payload, headers):
 
 
 async def populate_movies():
-    omdb_repo = ExternalAPIMovieRepository(OMDB_API_URL, OMDB_API_KEY)
+    omdb_repo = OMDBMovieRepository(OMDB_API_URL, OMDB_API_KEY)
     headers = {"Authorization": f"Bearer {ACCESS_TOKEN}"} if ACCESS_TOKEN else None
 
     async with httpx.AsyncClient(timeout=15) as client:

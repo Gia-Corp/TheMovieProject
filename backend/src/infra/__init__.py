@@ -9,14 +9,14 @@ from .repos import (
     GoogleSheetsWatchEventRepository,
     WatchEventNotFoundError,
     WatchEventAlreadyExistsError,
-    ExternalAPIMovieRepository,
+    OMDBMovieRepository,
 )
 
 __all__ = [
     "GoogleSheetsMovieRepository",
     "PageOutOfBoundsError",
     "MovieNotFoundError",
-    "ExternalAPIMovieRepository",
+    "OMDBMovieRepository",
     "MovieAlreadyExistsError",
     "GoogleSheetsUserRepository",
     "UserNotFoundError",

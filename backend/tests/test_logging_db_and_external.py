@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from src.domain import Movie
-from src.infra import ExternalAPIMovieRepository, GoogleSheetsMovieRepository
+from src.infra import OMDBMovieRepository, GoogleSheetsMovieRepository
 from src.infra.logging import JsonFormatter
 from src.infra.logging.context import set_request_id
 
@@ -124,7 +124,7 @@ class TestExternalApiCallLogging:
         client.get = AsyncMock(return_value=response)
         monkeypatch.setattr(httpx, "AsyncClient", lambda: client)
 
-        repo = ExternalAPIMovieRepository(
+        repo = OMDBMovieRepository(
             "https://api.themoviedb.org/3/movie", "secret-api-key"
         )
         result = asyncio.run(repo.get_by_title_and_year("Argo", 2012))
@@ -150,7 +150,7 @@ class TestExternalApiCallLogging:
         client.get = AsyncMock(side_effect=httpx.ConnectError("boom"))
         monkeypatch.setattr(httpx, "AsyncClient", lambda: client)
 
-        repo = ExternalAPIMovieRepository(
+        repo = OMDBMovieRepository(
             "https://api.themoviedb.org/3/movie", "secret-api-key"
         )
 

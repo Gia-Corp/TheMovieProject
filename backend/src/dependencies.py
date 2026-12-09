@@ -4,11 +4,17 @@ import gspread
 import src.settings as settings
 from .infra import (
     GoogleSheetsMovieRepository,
-    ExternalAPIMovieRepository,
+    OMDBMovieRepository,
     GoogleSheetsUserRepository,
     GoogleSheetsWatchEventRepository,
 )
 from .application.auth import JWTHandler
+from .application.repos import (
+    ExternalMovieRepository,
+    MovieRepository,
+    UserRepository,
+    WatchEventRepository,
+)
 from .application.services import (
     AuthService,
     MovieService,
@@ -32,7 +38,7 @@ def get_movie_repo():
 
 @lru_cache
 def get_external_api_movie_repo():
-    return ExternalAPIMovieRepository(settings.MOVIE_API_URL, settings.MOVIE_API_KEY)
+    return OMDBMovieRepository(settings.MOVIE_API_URL, settings.MOVIE_API_KEY)
 
 
 @lru_cache
@@ -56,10 +62,10 @@ def get_jwt_handler():
 
 
 def get_movie_service(
-    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
-    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
-    external_api_movie_repo: ExternalAPIMovieRepository = Depends(
+    movie_repo: MovieRepository = Depends(get_movie_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
+    watch_event_repo: WatchEventRepository = Depends(get_watch_event_repo),
+    external_api_movie_repo: ExternalMovieRepository = Depends(
         get_external_api_movie_repo
     ),
 ) -> MovieService:
@@ -69,23 +75,23 @@ def get_movie_service(
 
 
 def get_user_service(
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
-    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
-    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
+    movie_repo: MovieRepository = Depends(get_movie_repo),
+    watch_event_repo: WatchEventRepository = Depends(get_watch_event_repo),
 ) -> UserService:
     return UserService(user_repo, movie_repo, watch_event_repo)
 
 
 def get_watch_event_service(
-    movie_repo: GoogleSheetsMovieRepository = Depends(get_movie_repo),
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
-    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+    movie_repo: MovieRepository = Depends(get_movie_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
+    watch_event_repo: WatchEventRepository = Depends(get_watch_event_repo),
 ) -> WatchEventService:
     return WatchEventService(movie_repo, user_repo, watch_event_repo)
 
 
 def get_auth_service(
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
     jwt_handler: JWTHandler = Depends(get_jwt_handler),
 ) -> AuthService:
     return AuthService(user_repo, jwt_handler)
@@ -97,7 +103,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     jwt_handler: JWTHandler = Depends(get_jwt_handler),
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
 ):
     payload = jwt_handler.verify_token(token, "access")
     if not payload:

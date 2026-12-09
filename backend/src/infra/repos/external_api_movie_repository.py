@@ -7,7 +7,7 @@ from .google_sheets_movie_repository import MovieNotFoundError
 logger = logging.getLogger("api.external")
 
 
-class ExternalAPIMovieRepository:
+class OMDBMovieRepository:
     def __init__(self, api_url, api_key):
         self.api_url = api_url
         self.api_key = api_key

@@ -9,7 +9,7 @@ from src.dependencies import (
     get_current_user,
 )
 from src.application.dtos import CreateMovieDTO, UpdateMovieDTO, GetMoviesResponseDTO
-from src.infra import GoogleSheetsUserRepository, GoogleSheetsWatchEventRepository
+from src.application.repos import UserRepository, WatchEventRepository
 from typing import Optional
 
 movies_controller = APIRouter(
@@ -27,8 +27,8 @@ async def get_movies(
     year: Optional[int] = None,
     genre: Optional[str] = None,
     movie_service: MovieService = Depends(get_movie_service),
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
-    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
+    watch_event_repo: WatchEventRepository = Depends(get_watch_event_repo),
 ):
     page = Page(page, size)
     movies, movie_count = movie_service.get_movies(page, title, director, year, genre)
@@ -48,8 +48,8 @@ async def get_movie(
         ..., gt=0, description="El ID de la película debe ser mayor a 0"
     ),
     movie_service: MovieService = Depends(get_movie_service),
-    user_repo: GoogleSheetsUserRepository = Depends(get_user_repo),
-    watch_event_repo: GoogleSheetsWatchEventRepository = Depends(get_watch_event_repo),
+    user_repo: UserRepository = Depends(get_user_repo),
+    watch_event_repo: WatchEventRepository = Depends(get_watch_event_repo),
 ):
     movie = movie_service.get_movie(movie_id)  # 1 CALL
     users = user_repo.get_all()  # 1 CALL

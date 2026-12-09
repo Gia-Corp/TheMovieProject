@@ -5,12 +5,12 @@ from fastapi import HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
 from src.application.auth import JWTHandler
+from src.application.repos import UserRepository
 from src.domain import User
-from src.infra import GoogleSheetsUserRepository
 
 
 class AuthService:
-    def __init__(self, user_repo: GoogleSheetsUserRepository, jwt_handler: JWTHandler):
+    def __init__(self, user_repo: UserRepository, jwt_handler: JWTHandler):
         self._user_repo = user_repo
         self._jwt_handler = jwt_handler
 

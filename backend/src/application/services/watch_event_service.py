@@ -1,20 +1,16 @@
 from typing import Optional
 
+from src.application.repos import MovieRepository, UserRepository, WatchEventRepository
 from src.domain import User, WatchEvent
-from src.infra import (
-    GoogleSheetsMovieRepository,
-    GoogleSheetsUserRepository,
-    GoogleSheetsWatchEventRepository,
-    UserNotFoundError,
-)
+from src.infra import UserNotFoundError
 
 
 class WatchEventService:
     def __init__(
         self,
-        movie_repo: GoogleSheetsMovieRepository,
-        user_repo: GoogleSheetsUserRepository,
-        watch_event_repo: GoogleSheetsWatchEventRepository,
+        movie_repo: MovieRepository,
+        user_repo: UserRepository,
+        watch_event_repo: WatchEventRepository,
     ):
         self._movie_repo = movie_repo
         self._user_repo = user_repo

@@ -14,13 +14,13 @@ from .google_sheets_watch_event_repository import (
     WatchEventNotFoundError,
     WatchEventAlreadyExistsError,
 )
-from .external_api_movie_repository import ExternalAPIMovieRepository
+from .external_api_movie_repository import OMDBMovieRepository
 
 __all__ = [
     "GoogleSheetsMovieRepository",
     "PageOutOfBoundsError",
     "MovieNotFoundError",
-    "ExternalAPIMovieRepository",
+    "OMDBMovieRepository",
     "MovieAlreadyExistsError",
     "GoogleSheetsUserRepository",
     "UserNotFoundError",

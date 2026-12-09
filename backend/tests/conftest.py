@@ -225,7 +225,7 @@ class FakeWatchEventRepository:
         ]
 
 
-class FakeExternalAPIMovieRepository:
+class FakeExternalMovieRepository:
     def __init__(self) -> None:
         self.movies: dict[tuple[str, int], dict] = {}
 
@@ -241,7 +241,7 @@ class FakeRepositories:
         self.movies = FakeMovieRepository()
         self.users = FakeUserRepository()
         self.watch_events = FakeWatchEventRepository()
-        self.external_api = FakeExternalAPIMovieRepository()
+        self.external_api = FakeExternalMovieRepository()
 
     def make_user(
         self,
@@ -330,7 +330,7 @@ def client(
     def override_get_watch_event_repo() -> FakeWatchEventRepository:
         return fake_repos.watch_events
 
-    def override_get_external_api_movie_repo() -> FakeExternalAPIMovieRepository:
+    def override_get_external_movie_repo() -> FakeExternalMovieRepository:
         return fake_repos.external_api
 
     def override_get_jwt_handler() -> JWTHandler:
@@ -340,7 +340,7 @@ def client(
     api.dependency_overrides[get_user_repo] = override_get_user_repo
     api.dependency_overrides[get_watch_event_repo] = override_get_watch_event_repo
     api.dependency_overrides[get_external_api_movie_repo] = (
-        override_get_external_api_movie_repo
+        override_get_external_movie_repo
     )
     api.dependency_overrides[get_jwt_handler] = override_get_jwt_handler
 

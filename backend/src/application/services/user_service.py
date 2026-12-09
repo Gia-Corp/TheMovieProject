@@ -1,19 +1,15 @@
 from src.application.dtos import MovieWatchedErrorDTO, MovieWatchedItemDTO
+from src.application.repos import MovieRepository, UserRepository, WatchEventRepository
 from src.domain import Movie, User, WatchEvent
-from src.infra import (
-    GoogleSheetsMovieRepository,
-    GoogleSheetsUserRepository,
-    GoogleSheetsWatchEventRepository,
-    NotOwnUserError,
-)
+from src.infra import NotOwnUserError
 
 
 class UserService:
     def __init__(
         self,
-        user_repo: GoogleSheetsUserRepository,
-        movie_repo: GoogleSheetsMovieRepository,
-        watch_event_repo: GoogleSheetsWatchEventRepository,
+        user_repo: UserRepository,
+        movie_repo: MovieRepository,
+        watch_event_repo: WatchEventRepository,
     ):
         self._user_repo = user_repo
         self._movie_repo = movie_repo
