@@ -20,12 +20,22 @@ from .application.exceptions import (
 )
 from .infra.logging import configure_logging
 from .infra.logging.middleware import LoggingMiddleware
+from .infra.mcp_server import mcp
+
+
+_mcp_session_started = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_logging()
-    yield
+    global _mcp_session_started
+    if _mcp_session_started:
+        yield
+        return
+    async with mcp.session_manager.run():
+        _mcp_session_started = True
+        yield
 
 
 api = FastAPI(
@@ -61,3 +71,6 @@ api.include_router(watch_events_controller)
 @api.get("/")
 def hello_world():
     return "The Movie Project"
+
+
+api.mount("/", mcp.streamable_http_app())

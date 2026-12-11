@@ -9,3 +9,4 @@ httpx2==2.14.0
 PyJWT[cryptography]==2.15.1
 python-multipart==0.0.32
 bcrypt==5.0.0
+mcp==2.3.0
