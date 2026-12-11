@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi import FastAPI
+from mcp.server.transport_security import TransportSecuritySettings
 import src.settings as settings
 from .infra.controllers import (
     movies_controller,
@@ -73,4 +74,11 @@ def hello_world():
     return "The Movie Project"
 
 
-api.mount("/", mcp.streamable_http_app())
+api.mount(
+    "/",
+    mcp.streamable_http_app(
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=False
+        )
+    ),
+)
