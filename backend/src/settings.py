@@ -44,6 +44,17 @@ JWT_ALGORITHM = getenv("JWT_ALGORITHM") or "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = _int_env("ACCESS_TOKEN_EXPIRE_MINUTES", 30)
 REFRESH_TOKEN_EXPIRE_DAYS = _int_env("REFRESH_TOKEN_EXPIRE_DAYS", 7)
 
+# Auth0 authentication (external access tokens for MCP)
+AUTH0_DOMAIN = getenv("AUTH0_DOMAIN")
+AUTH0_ISSUER = None
+if AUTH0_DOMAIN:
+    _auth0_host = (
+        AUTH0_DOMAIN.removeprefix("https://").removeprefix("http://").rstrip("/")
+    )
+    AUTH0_ISSUER = f"https://{_auth0_host}/"
+MCP_URL = getenv("MCP_URL")
+AUTH0_EMAIL_CLAIM = getenv("AUTH0_EMAIL_CLAIM") or "https://movieproject/email"
+
 # Logging
 LOG_LEVEL = getenv("LOG_LEVEL") or "INFO"
 LOG_EXCLUDE_PATHS = getenv("LOG_EXCLUDE_PATHS") or "/health"

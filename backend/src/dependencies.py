@@ -3,6 +3,7 @@ from functools import lru_cache
 import gspread
 import src.settings as settings
 from .infra import (
+    Auth0TokenVerifier,
     GoogleSheetsMovieRepository,
     OMDBMovieRepository,
     GoogleSheetsUserRepository,
@@ -60,6 +61,11 @@ def get_token_provider():
         settings.ACCESS_TOKEN_EXPIRE_MINUTES,
         settings.REFRESH_TOKEN_EXPIRE_DAYS,
     )
+
+
+@lru_cache
+def get_external_token_verifier() -> Auth0TokenVerifier:
+    return Auth0TokenVerifier(settings.AUTH0_ISSUER, settings.MCP_URL)
 
 
 def get_movie_service(

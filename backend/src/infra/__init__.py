@@ -11,7 +11,7 @@ from .repos import (
     WatchEventAlreadyExistsError,
     OMDBMovieRepository,
 )
-from .auth import JWTProvider
+from .auth import Auth0TokenVerifier, JWTProvider
 
 __all__ = [
     "GoogleSheetsMovieRepository",
@@ -25,5 +25,6 @@ __all__ = [
     "WatchEventNotFoundError",
     "WatchEventAlreadyExistsError",
     "NotOwnUserError",
+    "Auth0TokenVerifier",
     "JWTProvider",
 ]
