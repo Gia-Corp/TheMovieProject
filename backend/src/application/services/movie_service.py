@@ -12,6 +12,7 @@ from src.application.repos import (
 from src.domain import Movie, WatchEvent
 from src.infra import (
     MovieAlreadyExistsError,
+    MovieNotFoundError,
     PageOutOfBoundsError,
     UserNotFoundError,
 )
@@ -135,3 +136,33 @@ class MovieService:
     # 1 CALL
     def search_by_title(self, title: str) -> list[Movie]:
         return self._movie_repo.get_all_by_criteria(title=title)  # 1 CALL
+
+    # 1 CALL (2 si hay una única coincidencia)
+    def has_user_watched_movie(self, title: str, user_id: int) -> dict:
+        try:
+            movies = self.search_by_title(title)  # 1 CALL
+        except MovieNotFoundError:
+            return {"status": "not_found"}
+
+        if len(movies) > 1:
+            return {"status": "ambiguous", "movies": movies}
+
+        movie = movies[0]
+        watch_events = self._watch_event_repo.get_all_by_movie_id(movie.id)  # 1 CALL
+        user_watch_event = next(
+            (
+                watch_event
+                for watch_event in watch_events
+                if watch_event.user_id == user_id
+            ),
+            None,
+        )
+
+        if user_watch_event is None:
+            return {"status": "not_watched", "movie": movie}
+
+        return {
+            "status": "watched",
+            "movie": movie,
+            "watched_at": user_watch_event.watched_at,
+        }

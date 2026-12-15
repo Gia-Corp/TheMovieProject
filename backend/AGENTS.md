@@ -40,6 +40,10 @@ Convenciones de los endpoints actuales:
 - Mensajes de `APIException` en inglés. `detail` de auth que ya está en español (`Credenciales incorrectas`) se mantiene en español.
 - Anotá arriba del endpoint y del método de repo cuántas llamadas a Sheets hace (`# N CALLS`), como en `movies_controller.py`.
 
+## MCP
+
+El servidor MCP vive en `src/infra/mcp_server.py` y se monta en `/` desde `src/api.py`. Las tools y sus descripciones (docstrings) se escriben en inglés; los mensajes que recibe la persona usuaria van en español con voseo. Las tools son adaptadores delgados: autentican y llaman a un service, donde vive la lógica de negocio.
+
 ## Planilla
 
 Un spreadsheet (`SHEET_NAME`), tres hojas fijas en `dependencies.py`:

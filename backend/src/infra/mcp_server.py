@@ -52,13 +52,13 @@ mcp = MCPServer(
 
 @mcp.tool()
 def ping() -> str:
-    """Responde con un texto fijo para probar que el MCP funciona."""
+    """Returns a fixed text to check that the MCP server works."""
     return "Pong: MCP funcionando."
 
 
 @mcp.tool()
 def whoami() -> str:
-    """Devuelve el usuario autenticado."""
+    """Returns the authenticated user."""
     access_token = get_access_token()
     if access_token is None:
         raise ToolError("Usuario no autorizado")
@@ -76,9 +76,9 @@ def whoami() -> str:
 
 
 @mcp.tool()
-def buscar_peliculas_por_titulo(titulo: str) -> str:
-    """Busca películas cuyo título contenga el texto dado y devuelve todas las coincidencias."""
-    if not titulo.strip():
+def search_movies_by_title(title: str) -> str:
+    """Searches for movies whose title contains the given text and returns all matches."""
+    if not title.strip():
         raise ToolError("El título no puede estar vacío")
 
     movie_service = MovieService(
@@ -89,8 +89,57 @@ def buscar_peliculas_por_titulo(titulo: str) -> str:
     )
 
     try:
-        movies = movie_service.search_by_title(titulo)
+        movies = movie_service.search_by_title(title)
     except MovieNotFoundError:
-        return f"No se encontraron películas con el título '{titulo}'."
+        return f"No se encontraron películas con el título '{title}'."
 
     return "\n".join(f"{movie.id} - {movie.title} ({movie.year})" for movie in movies)
+
+
+@mcp.tool()
+def has_user_watched_movie(title: str) -> str:
+    """Tells whether the authenticated user has already watched a movie given by its title."""
+    if not title.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    try:
+        user = get_user_repo().get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+    result = movie_service.has_user_watched_movie(title, user.id)
+
+    if result["status"] == "not_found":
+        return f"No se encontró ninguna película con el título '{title}'."
+
+    if result["status"] == "ambiguous":
+        matches = "\n".join(
+            f"{movie.id} - {movie.title} ({movie.year})" for movie in result["movies"]
+        )
+        return (
+            f"Encontré varias películas con el título '{title}':\n"
+            f"{matches}\n"
+            "Especificá cuál querés consultar."
+        )
+
+    movie = result["movie"]
+    if result["status"] == "watched":
+        watched_at = result.get("watched_at")
+        date_text = f" el {watched_at:%d/%m/%Y}" if watched_at else ""
+        return f"Sí, la viste: '{movie.title}' ({movie.year}){date_text}."
+
+    return f"No, todavía no viste '{movie.title}' ({movie.year})."
