@@ -198,3 +198,20 @@ class TestMovieService:
 
         with pytest.raises(MovieNotFoundError):
             service.delete_movie(99)
+
+    def test_search_by_title_returns_all_matches(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=1, title="Matrix", year=1999)
+        fake_repos.make_movie(movie_id=2, title="Matrix Reloaded", year=2003)
+        fake_repos.make_movie(movie_id=3, title="Heat", year=1995)
+        service = self._service(fake_repos)
+
+        movies = service.search_by_title("matrix")
+
+        assert [movie.title for movie in movies] == ["Matrix", "Matrix Reloaded"]
+
+    def test_search_by_title_raises_when_missing(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=1, title="Argo")
+        service = self._service(fake_repos)
+
+        with pytest.raises(MovieNotFoundError):
+            service.search_by_title("inexistente")

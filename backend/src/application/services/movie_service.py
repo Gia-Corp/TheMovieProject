@@ -131,3 +131,7 @@ class MovieService:
     def delete_movie(self, movie_id: int) -> None:
         self._movie_repo.delete(movie_id)  # 2 CALLS
         self._watch_event_repo.delete_by_movie_id(movie_id)  # 2 CALLS
+
+    # 1 CALL
+    def search_by_title(self, title: str) -> list[Movie]:
+        return self._movie_repo.get_all_by_criteria(title=title)  # 1 CALL

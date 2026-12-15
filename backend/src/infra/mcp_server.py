@@ -6,10 +6,17 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import src.settings as settings
-from src.dependencies import get_external_token_verifier, get_user_repo
+from src.application.services import MovieService
+from src.dependencies import (
+    get_external_api_movie_repo,
+    get_external_token_verifier,
+    get_movie_repo,
+    get_user_repo,
+    get_watch_event_repo,
+)
 
 from .auth import Auth0TokenVerifier
-from .repos import UserNotFoundError
+from .repos import MovieNotFoundError, UserNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -66,3 +73,24 @@ def whoami() -> str:
         raise ToolError("Usuario no autorizado") from None
 
     return user.nickname
+
+
+@mcp.tool()
+def buscar_peliculas_por_titulo(titulo: str) -> str:
+    """Busca películas cuyo título contenga el texto dado y devuelve todas las coincidencias."""
+    if not titulo.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+
+    try:
+        movies = movie_service.search_by_title(titulo)
+    except MovieNotFoundError:
+        return f"No se encontraron películas con el título '{titulo}'."
+
+    return "\n".join(f"{movie.id} - {movie.title} ({movie.year})" for movie in movies)
