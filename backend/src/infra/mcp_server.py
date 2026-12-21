@@ -1,4 +1,5 @@
 import logging
+from typing import Optional
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.settings import AuthSettings
@@ -97,8 +98,16 @@ def search_movies_by_title(title: str) -> str:
 
 
 @mcp.tool()
-def has_user_watched_movie(title: str) -> str:
-    """Tells whether the authenticated user has already watched a movie given by its title."""
+def has_user_watched_movie(
+    title: str,
+    movie_id: Optional[int] = None,
+    year: Optional[int] = None,
+) -> str:
+    """Tells whether the authenticated user has already watched a movie given by its title.
+
+    When the title matches several movies, an exact title match takes priority. If there is
+    still ambiguity, pass movie_id or year to disambiguate.
+    """
     if not title.strip():
         raise ToolError("El título no puede estar vacío")
 
@@ -121,7 +130,7 @@ def has_user_watched_movie(title: str) -> str:
         get_watch_event_repo(),
         get_external_api_movie_repo(),
     )
-    result = movie_service.has_user_watched_movie(title, user.id)
+    result = movie_service.has_user_watched_movie(title, user.id, movie_id, year)
 
     if result["status"] == "not_found":
         return f"No se encontró ninguna película con el título '{title}'."
@@ -133,7 +142,7 @@ def has_user_watched_movie(title: str) -> str:
         return (
             f"Encontré varias películas con el título '{title}':\n"
             f"{matches}\n"
-            "Especificá cuál querés consultar."
+            "Especificá cuál querés consultar por id o año."
         )
 
     movie = result["movie"]

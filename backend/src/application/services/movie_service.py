@@ -137,17 +137,43 @@ class MovieService:
     def search_by_title(self, title: str) -> list[Movie]:
         return self._movie_repo.get_all_by_criteria(title=title)  # 1 CALL
 
-    # 1 CALL (2 si hay una única coincidencia)
-    def has_user_watched_movie(self, title: str, user_id: int) -> dict:
+    # 1 CALL (2 si se resuelve a una única película)
+    def has_user_watched_movie(
+        self,
+        title: str,
+        user_id: int,
+        movie_id: Optional[int] = None,
+        year: Optional[int] = None,
+    ) -> dict:
         try:
             movies = self.search_by_title(title)  # 1 CALL
         except MovieNotFoundError:
             return {"status": "not_found"}
 
+        if movie_id is not None:
+            movies = [movie for movie in movies if movie.id == movie_id]
+
+        if year is not None:
+            movies = [movie for movie in movies if movie.year == year]
+
+        if not movies:
+            return {"status": "not_found"}
+
+        if movie_id is None and year is None:
+            normalized_title = title.strip().lower()
+            exact_matches = [
+                movie
+                for movie in movies
+                if movie.title.strip().lower() == normalized_title
+            ]
+            movies = exact_matches or movies
+
         if len(movies) > 1:
             return {"status": "ambiguous", "movies": movies}
 
-        movie = movies[0]
+        return self._watched_status(movies[0], user_id)
+
+    def _watched_status(self, movie: Movie, user_id: int) -> dict:
         watch_events = self._watch_event_repo.get_all_by_movie_id(movie.id)  # 1 CALL
         user_watch_event = next(
             (
