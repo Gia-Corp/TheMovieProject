@@ -152,3 +152,47 @@ def has_user_watched_movie(
         return f"Sí, la viste: '{movie.title}' ({movie.year}){date_text}."
 
     return f"No, todavía no viste '{movie.title}' ({movie.year})."
+
+
+@mcp.tool()
+def who_watched_movie(
+    title: str,
+    movie_id: Optional[int] = None,
+    year: Optional[int] = None,
+) -> str:
+    """Returns the users who have already watched a movie given by its title.
+
+    When the title matches several movies, an exact title match takes priority. If there is
+    still ambiguity, pass movie_id or year to disambiguate.
+    """
+    if not title.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+    result = movie_service.who_watched_movie(title, movie_id, year)
+
+    if result["status"] == "not_found":
+        return f"No se encontró ninguna película con el título '{title}'."
+
+    if result["status"] == "ambiguous":
+        matches = "\n".join(
+            f"{movie.id} - {movie.title} ({movie.year})" for movie in result["movies"]
+        )
+        return (
+            f"Encontré varias películas con el título '{title}':\n"
+            f"{matches}\n"
+            "Especificá cuál querés consultar por id o año."
+        )
+
+    movie = result["movie"]
+    users = result["users"]
+    if not users:
+        return f"Nadie vio todavía '{movie.title}' ({movie.year})."
+
+    nicknames = "\n".join(f"- {user.nickname}" for user in users)
+    return f"Usuarios que vieron '{movie.title}' ({movie.year}):\n{nicknames}"

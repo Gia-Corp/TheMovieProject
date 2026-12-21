@@ -137,11 +137,10 @@ class MovieService:
     def search_by_title(self, title: str) -> list[Movie]:
         return self._movie_repo.get_all_by_criteria(title=title)  # 1 CALL
 
-    # 1 CALL (2 si se resuelve a una única película)
-    def has_user_watched_movie(
+    # 1 CALL
+    def _resolve_movie(
         self,
         title: str,
-        user_id: int,
         movie_id: Optional[int] = None,
         year: Optional[int] = None,
     ) -> dict:
@@ -171,7 +170,42 @@ class MovieService:
         if len(movies) > 1:
             return {"status": "ambiguous", "movies": movies}
 
-        return self._watched_status(movies[0], user_id)
+        return {"status": "ok", "movie": movies[0]}
+
+    # 1 CALL (2 si se resuelve a una única película)
+    def has_user_watched_movie(
+        self,
+        title: str,
+        user_id: int,
+        movie_id: Optional[int] = None,
+        year: Optional[int] = None,
+    ) -> dict:
+        result = self._resolve_movie(title, movie_id, year)
+        if result["status"] != "ok":
+            return result
+
+        return self._watched_status(result["movie"], user_id)
+
+    # 3 CALLS (1 si no se resuelve a una única película)
+    def who_watched_movie(
+        self,
+        title: str,
+        movie_id: Optional[int] = None,
+        year: Optional[int] = None,
+    ) -> dict:
+        result = self._resolve_movie(title, movie_id, year)
+        if result["status"] != "ok":
+            return result
+
+        movie = result["movie"]
+        watch_events = self._watch_event_repo.get_all_by_movie_id(movie.id)  # 1 CALL
+        user_ids = {watch_event.user_id for watch_event in watch_events}
+        users = [
+            user
+            for user in self._user_repo.get_all()  # 1 CALL
+            if user.id in user_ids
+        ]
+        return {"status": "ok", "movie": movie, "users": users}
 
     def _watched_status(self, movie: Movie, user_id: int) -> dict:
         watch_events = self._watch_event_repo.get_all_by_movie_id(movie.id)  # 1 CALL

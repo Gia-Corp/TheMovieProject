@@ -1,0 +1,191 @@
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+
+from src.infra.mcp_server import who_watched_movie
+
+
+@contextmanager
+def patched_repos(fake_repos):
+    with (
+        patch(
+            "src.infra.mcp_server.get_movie_repo",
+            return_value=fake_repos.movies,
+        ),
+        patch(
+            "src.infra.mcp_server.get_user_repo",
+            return_value=fake_repos.users,
+        ),
+        patch(
+            "src.infra.mcp_server.get_watch_event_repo",
+            return_value=fake_repos.watch_events,
+        ),
+        patch(
+            "src.infra.mcp_server.get_external_api_movie_repo",
+            return_value=fake_repos.external_api,
+        ),
+    ):
+        yield
+
+
+class TestWhoWatchedMovieTool:
+    def test_returns_users_who_watched_the_movie(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_user(user_id=2, nickname="bruno")
+        fake_repos.make_movie(movie_id=1, title="Matrix", year=1999)
+        fake_repos.make_watch_event(movie_id=1, user_id=1)
+        fake_repos.make_watch_event(movie_id=1, user_id=2)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix")
+
+        assert "Usuarios que vieron" in result
+        assert "'Matrix' (1999)" in result
+        assert "- ana" in result
+        assert "- bruno" in result
+
+    def test_returns_only_the_users_who_watched_the_movie(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_user(user_id=2, nickname="bruno")
+        fake_repos.make_movie(movie_id=1, title="Matrix", year=1999)
+        fake_repos.make_watch_event(movie_id=1, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix")
+
+        assert "- ana" in result
+        assert "bruno" not in result
+
+    def test_returns_message_when_nobody_watched_the_movie(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=1, title="Matrix", year=1999)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix")
+
+        assert result.startswith("Nadie vio")
+        assert "'Matrix' (1999)" in result
+
+    def test_prefers_exact_title_match_among_substring_matches(
+        self, fake_repos
+    ) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=1, title="Knives Out", year=2019)
+        fake_repos.make_movie(
+            movie_id=2,
+            title="Glass Onion: A Knives Out Mystery",
+            year=2022,
+        )
+        fake_repos.make_watch_event(movie_id=1, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("knives out")
+
+        assert "Usuarios que vieron" in result
+        assert "'Knives Out' (2019)" in result
+        assert "- ana" in result
+        assert "Glass Onion" not in result
+
+    def test_lists_candidates_when_no_exact_match(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=1, title="The Matrix", year=1999)
+        fake_repos.make_movie(movie_id=2, title="Matrix Reloaded", year=2003)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix")
+
+        assert "varias películas" in result
+        assert "1 - The Matrix (1999)" in result
+        assert "2 - Matrix Reloaded (2003)" in result
+        assert "id o año" in result
+
+    def test_disambiguates_by_year(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=1, title="The Matrix", year=1999)
+        fake_repos.make_movie(movie_id=2, title="Matrix Reloaded", year=2003)
+        fake_repos.make_watch_event(movie_id=1, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix", year=1999)
+
+        assert "Usuarios que vieron" in result
+        assert "'The Matrix' (1999)" in result
+        assert "- ana" in result
+
+    def test_disambiguates_by_movie_id(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=1, title="The Matrix", year=1999)
+        fake_repos.make_movie(movie_id=2, title="Matrix Reloaded", year=2003)
+        fake_repos.make_watch_event(movie_id=2, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix", movie_id=2)
+
+        assert "Usuarios que vieron" in result
+        assert "'Matrix Reloaded' (2003)" in result
+        assert "- ana" in result
+
+    def test_disambiguator_overrides_exact_match(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=1, title="Knives Out", year=2019)
+        fake_repos.make_movie(
+            movie_id=2,
+            title="Glass Onion: A Knives Out Mystery",
+            year=2022,
+        )
+        fake_repos.make_watch_event(movie_id=2, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("knives out", year=2022)
+
+        assert "Usuarios que vieron" in result
+        assert "'Glass Onion: A Knives Out Mystery' (2022)" in result
+        assert "- ana" in result
+
+    def test_lists_multiple_exact_matches(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=5, title="The Avengers", year=2012)
+        fake_repos.make_movie(movie_id=12, title="The Avengers", year=2012)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("The Avengers")
+
+        assert "varias películas" in result
+        assert "5 - The Avengers (2012)" in result
+        assert "12 - The Avengers (2012)" in result
+
+    def test_disambiguates_multiple_exact_matches_by_movie_id(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1, nickname="ana")
+        fake_repos.make_movie(movie_id=5, title="The Avengers", year=2012)
+        fake_repos.make_movie(movie_id=12, title="The Avengers", year=2012)
+        fake_repos.make_watch_event(movie_id=12, user_id=1)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("The Avengers", movie_id=12)
+
+        assert "Usuarios que vieron" in result
+        assert "'The Avengers' (2012)" in result
+        assert "- ana" in result
+
+    def test_returns_message_when_the_disambiguator_matches_nothing(
+        self, fake_repos
+    ) -> None:
+        fake_repos.make_movie(movie_id=1, title="The Matrix", year=1999)
+        fake_repos.make_movie(movie_id=2, title="Matrix Reloaded", year=2003)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("Matrix", movie_id=999)
+
+        assert result.startswith("No se encontró")
+
+    def test_returns_message_when_there_are_no_matches(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=1, title="Matrix", year=1999)
+
+        with patched_repos(fake_repos):
+            result = who_watched_movie("inexistente")
+
+        assert result == "No se encontró ninguna película con el título 'inexistente'."
+
+    def test_rejects_blank_title(self) -> None:
+        with pytest.raises(ToolError):
+            who_watched_movie("   ")
