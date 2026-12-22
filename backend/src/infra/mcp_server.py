@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import src.settings as settings
-from src.application.services import MovieService
+from src.application.services import MovieService, UserService
 from src.dependencies import (
     get_external_api_movie_repo,
     get_external_token_verifier,
@@ -196,3 +196,36 @@ def who_watched_movie(
 
     nicknames = "\n".join(f"- {user.nickname}" for user in users)
     return f"Usuarios que vieron '{movie.title}' ({movie.year}):\n{nicknames}"
+
+
+@mcp.tool()
+def my_watched_movies_progress() -> str:
+    """Returns how many movies the authenticated user has watched out of the total, including the percentage."""
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    user_repo = get_user_repo()
+    try:
+        user = user_repo.get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    user_service = UserService(
+        user_repo,
+        get_movie_repo(),
+        get_watch_event_repo(),
+    )
+    watch_events, movies_by_id = user_service.get_my_watched_movies(user.id)
+
+    total = len(movies_by_id)
+    if total == 0:
+        return "No hay películas registradas todavía."
+
+    watched = len([event for event in watch_events if event.movie_id in movies_by_id])
+    percentage = round((watched / total) * 100, 2)
+    return f"Viste {watched} de {total} películas ({percentage} %)."
