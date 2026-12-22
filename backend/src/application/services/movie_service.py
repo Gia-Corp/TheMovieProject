@@ -173,6 +173,19 @@ class MovieService:
         return {"status": "ok", "movie": movies[0]}
 
     # 1 CALL (2 si se resuelve a una única película)
+    def about_movie(
+        self,
+        title: str,
+        movie_id: Optional[int] = None,
+        year: Optional[int] = None,
+    ) -> dict:
+        result = self._resolve_movie(title, movie_id, year)
+        if result["status"] != "ok":
+            return result
+
+        return {"status": "ok", "movie": result["movie"]}
+
+    # 1 CALL (2 si se resuelve a una única película)
     def has_user_watched_movie(
         self,
         title: str,

@@ -199,6 +199,52 @@ def who_watched_movie(
 
 
 @mcp.tool()
+def about_movie(
+    title: str,
+    movie_id: Optional[int] = None,
+    year: Optional[int] = None,
+) -> str:
+    """Tells what a movie is about given its title.
+
+    When the title matches several movies, an exact title match takes priority. If there is
+    still ambiguity, pass movie_id or year to disambiguate.
+    """
+    if not title.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+    result = movie_service.about_movie(title, movie_id, year)
+
+    if result["status"] == "not_found":
+        return f"No se encontró ninguna película con el título '{title}'."
+
+    if result["status"] == "ambiguous":
+        matches = "\n".join(
+            f"{movie.id} - {movie.title} ({movie.year})" for movie in result["movies"]
+        )
+        return (
+            f"Encontré varias películas con el título '{title}':\n"
+            f"{matches}\n"
+            "Especificá cuál querés consultar por id o año."
+        )
+
+    movie = result["movie"]
+    lines = [f"Sinopsis de '{movie.title}' ({movie.year}): {movie.plot}"]
+    if movie.director:
+        lines.append(f"Director: {movie.director}")
+    if movie.runtime:
+        lines.append(f"Duración: {movie.runtime}")
+    if movie.genre:
+        lines.append(f"Género: {movie.genre}")
+    return "\n".join(lines)
+
+
+@mcp.tool()
 def my_watched_movies_progress() -> str:
     """Returns how many movies the authenticated user has watched out of the total, including the percentage."""
     access_token = get_access_token()
