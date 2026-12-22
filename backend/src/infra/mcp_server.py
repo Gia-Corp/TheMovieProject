@@ -229,3 +229,56 @@ def my_watched_movies_progress() -> str:
     watched = len([event for event in watch_events if event.movie_id in movies_by_id])
     percentage = round((watched / total) * 100, 2)
     return f"Viste {watched} de {total} películas ({percentage} %)."
+
+
+@mcp.tool()
+def my_recently_watched_movies(limit: int = 5) -> str:
+    """Returns the authenticated user's most recently watched movies.
+
+    Defaults to the 5 most recent. Results are ordered from most recently
+    watched to least recently watched.
+    """
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    user_repo = get_user_repo()
+    try:
+        user = user_repo.get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    user_service = UserService(
+        user_repo,
+        get_movie_repo(),
+        get_watch_event_repo(),
+    )
+    watch_events, movies_by_id = user_service.get_my_watched_movies(user.id)
+
+    watched_movies = [event for event in watch_events if event.movie_id in movies_by_id]
+
+    if not watched_movies:
+        return "No viste ninguna película todavía."
+
+    if limit is None or limit < 1:
+        limit = 5
+
+    recent = watched_movies[:limit]
+
+    lines = [
+        f"{index}. {movies_by_id[event.movie_id].title} "
+        f"({movies_by_id[event.movie_id].year}) - "
+        f"vista el {event.watched_at:%d/%m/%Y}"
+        for index, event in enumerate(recent, start=1)
+    ]
+
+    count_text = (
+        "Tu última película vista"
+        if len(recent) == 1
+        else "Tus últimas películas vistas"
+    )
+    return f"{count_text}:\n" + "\n".join(lines)
