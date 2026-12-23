@@ -98,6 +98,32 @@ def search_movies_by_title(title: str) -> str:
 
 
 @mcp.tool()
+def search_movies_by_director(director: str) -> str:
+    """Searches for movies whose director field contains the given text and returns all matches.
+
+    The match is a substring match: a movie is considered to belong to the director
+    if the given text is contained anywhere in the movie's director field, even when
+    the field lists multiple directors separated by commas.
+    """
+    if not director.strip():
+        raise ToolError("El director no puede estar vacío")
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+
+    try:
+        movies = movie_service.search_by_director(director)
+    except MovieNotFoundError:
+        return f"No se encontraron películas del director '{director}'."
+
+    return "\n".join(f"{movie.id} - {movie.title} ({movie.year})" for movie in movies)
+
+
+@mcp.tool()
 def has_user_watched_movie(
     title: str,
     movie_id: Optional[int] = None,

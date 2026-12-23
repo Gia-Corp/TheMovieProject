@@ -138,6 +138,11 @@ class MovieService:
         return self._movie_repo.get_all_by_criteria(title=title)  # 1 CALL
 
     # 1 CALL
+    def search_by_director(self, director: str) -> list[Movie]:
+        movies = self._movie_repo.get_all_by_criteria(director=director)  # 1 CALL
+        return sorted(movies, key=lambda movie: movie.year)
+
+    # 1 CALL
     def _resolve_movie(
         self,
         title: str,
