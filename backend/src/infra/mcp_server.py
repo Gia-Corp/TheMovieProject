@@ -354,3 +354,55 @@ def my_recently_watched_movies(limit: int = 5) -> str:
         else "Tus últimas películas vistas"
     )
     return f"{count_text}:\n" + "\n".join(lines)
+
+
+@mcp.tool()
+def recommend_movies_by_genre(genre: str, limit: int = 5) -> str:
+    """Recommends random unwatched movies of the given genre to the authenticated user.
+
+    Defaults to 5 movies. All recommendations are chosen randomly among the movies
+    of that genre that the authenticated user has not watched yet.
+    """
+    if not genre.strip():
+        raise ToolError("El género no puede estar vacío")
+
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    user_repo = get_user_repo()
+    try:
+        user = user_repo.get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    if limit is None or limit < 1:
+        limit = 5
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        user_repo,
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+
+    try:
+        movies = movie_service.recommend_movies_by_genre(genre, user.id, limit)
+    except MovieNotFoundError:
+        return f"No se encontraron películas del género '{genre}'."
+
+    if not movies:
+        return f"Ya viste todas las películas del género '{genre}'."
+
+    lines = [
+        f"{index}. {movie.title} ({movie.year})"
+        for index, movie in enumerate(movies, start=1)
+    ]
+    count_text = (
+        "Película recomendada" if len(movies) == 1 else "Películas recomendadas"
+    )
+    return f"{count_text} del género '{genre}':\n" + "\n".join(lines)

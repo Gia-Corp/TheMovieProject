@@ -1,4 +1,5 @@
 import math
+import random
 from typing import Optional
 
 from src.application.dtos import CreateMovieDTO, UpdateMovieDTO
@@ -141,6 +142,26 @@ class MovieService:
     def search_by_director(self, director: str) -> list[Movie]:
         movies = self._movie_repo.get_all_by_criteria(director=director)  # 1 CALL
         return sorted(movies, key=lambda movie: movie.year)
+
+    # 2 CALLS
+    def recommend_movies_by_genre(
+        self,
+        genre: str,
+        user_id: int,
+        limit: int = 5,
+    ) -> list[Movie]:
+        movies = self._movie_repo.get_all_by_criteria(genre=genre)  # 1 CALL
+        watch_events = self._watch_event_repo.get_all_by_user_id(user_id)  # 1 CALL
+        watched_movie_ids = {watch_event.movie_id for watch_event in watch_events}
+        unwatched_movies = [
+            movie for movie in movies if movie.id not in watched_movie_ids
+        ]
+
+        if not unwatched_movies:
+            return []
+
+        count = min(limit, len(unwatched_movies))
+        return random.sample(unwatched_movies, count)
 
     # 1 CALL
     def _resolve_movie(
