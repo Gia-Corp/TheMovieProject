@@ -2,6 +2,7 @@ import logging
 from typing import Optional
 
 from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -49,6 +50,18 @@ mcp = MCPServer(
     token_verifier=_token_verifier,
     auth=_auth,
 )
+
+
+def _require_scopes(access_token: AccessToken, required_scopes: list[str]) -> None:
+    token_scopes = set(access_token.scopes or [])
+    token_permissions = set((access_token.claims or {}).get("permissions", []) or [])
+    allowed = token_scopes | token_permissions
+    missing = set(required_scopes) - allowed
+    if missing:
+        raise ToolError(
+            "No tenés permiso para realizar esta acción. "
+            f"Faltan permisos: {', '.join(sorted(missing))}."
+        )
 
 
 @mcp.tool()
