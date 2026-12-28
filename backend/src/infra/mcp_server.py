@@ -39,6 +39,15 @@ def _auth0_config() -> tuple[Auth0TokenVerifier | None, AuthSettings | None]:
         issuer_url=issuer,
         resource_server_url=resource,
         validate_token_resource=True,
+        required_scopes=["movies:read", "users:read", "watch_events:read"],
+        scopes_supported=[
+            "movies:read",
+            "movies:write",
+            "users:read",
+            "users:write",
+            "watch_events:read",
+            "watch_events:write",
+        ],
     )
     return verifier, auth
 
