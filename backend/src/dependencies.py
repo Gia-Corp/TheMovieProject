@@ -10,7 +10,7 @@ from .infra import (
     GoogleSheetsWatchEventRepository,
     JWTProvider,
 )
-from .application.auth import TokenProvider
+from .application.auth import ExternalTokenVerifier, TokenProvider
 from .application.repos import (
     ExternalMovieRepository,
     MovieRepository,
@@ -64,8 +64,8 @@ def get_token_provider():
 
 
 @lru_cache
-def get_external_token_verifier() -> Auth0TokenVerifier:
-    return Auth0TokenVerifier(settings.AUTH0_ISSUER, settings.MCP_URL)
+def get_external_token_verifier() -> ExternalTokenVerifier:
+    return Auth0TokenVerifier(settings.AUTH_PROVIDER_ISSUER, settings.MCP_URL)
 
 
 def get_movie_service(

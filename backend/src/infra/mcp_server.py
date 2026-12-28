@@ -8,6 +8,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import src.settings as settings
+from src.application.auth import ExternalTokenVerifier
 from src.application.services import MovieService, UserService
 from src.dependencies import (
     get_external_api_movie_repo,
@@ -17,21 +18,23 @@ from src.dependencies import (
     get_watch_event_repo,
 )
 
-from .auth import Auth0TokenVerifier
 from .repos import MovieNotFoundError, UserNotFoundError
 
 logger = logging.getLogger(__name__)
 
 
-def _auth0_config() -> tuple[Auth0TokenVerifier | None, AuthSettings | None]:
-    issuer = settings.AUTH0_ISSUER
+def _auth_provider_config() -> tuple[ExternalTokenVerifier | None, AuthSettings | None]:
+    issuer = settings.AUTH_PROVIDER_ISSUER
     resource = settings.MCP_URL
 
     if not issuer and not resource:
         return None, None
 
     if not issuer or not resource:
-        logger.warning("MCP Auth0 disabled: AUTH0_DOMAIN and MCP_URL must both be set")
+        logger.warning(
+            "MCP auth provider disabled: "
+            "AUTH_PROVIDER_DOMAIN and MCP_URL must both be set"
+        )
         return None, None
 
     verifier = get_external_token_verifier()
@@ -52,7 +55,7 @@ def _auth0_config() -> tuple[Auth0TokenVerifier | None, AuthSettings | None]:
     return verifier, auth
 
 
-_token_verifier, _auth = _auth0_config()
+_token_verifier, _auth = _auth_provider_config()
 
 mcp = MCPServer(
     "The Movie Project",
@@ -86,7 +89,7 @@ def whoami() -> str:
     if access_token is None:
         raise ToolError("Usuario no autorizado")
 
-    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
     if not email:
         raise ToolError("Usuario no autorizado")
 
@@ -163,7 +166,7 @@ def has_user_watched_movie(
     if access_token is None:
         raise ToolError("Usuario no autorizado")
 
-    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
     if not email:
         raise ToolError("Usuario no autorizado")
 
@@ -299,7 +302,7 @@ def my_watched_movies_progress() -> str:
     if access_token is None:
         raise ToolError("Usuario no autorizado")
 
-    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
     if not email:
         raise ToolError("Usuario no autorizado")
 
@@ -336,7 +339,7 @@ def my_recently_watched_movies(limit: int = 5) -> str:
     if access_token is None:
         raise ToolError("Usuario no autorizado")
 
-    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
     if not email:
         raise ToolError("Usuario no autorizado")
 
@@ -392,7 +395,7 @@ def recommend_movies_by_genre(genre: str, limit: int = 5) -> str:
     if access_token is None:
         raise ToolError("Usuario no autorizado")
 
-    email = (access_token.claims or {}).get(settings.AUTH0_EMAIL_CLAIM)
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
     if not email:
         raise ToolError("Usuario no autorizado")
 
