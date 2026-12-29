@@ -114,7 +114,7 @@ class MovieService:
         if movie_dto.year:
             movie.year = movie_dto.year
 
-        if movie_dto.runtime:
+        if "runtime" in movie_dto.model_fields_set:
             movie.runtime = movie_dto.runtime
 
         if movie_dto.plot:

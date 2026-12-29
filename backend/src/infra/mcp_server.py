@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Optional
 
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -13,6 +14,7 @@ from src.application.dtos import (
     CreateMovieDTO,
     MovieWatchedErrorDTO,
     MovieWatchedItemDTO,
+    UpdateMovieDTO,
 )
 from src.application.services import MovieService, UserService
 from src.dependencies import (
@@ -566,3 +568,122 @@ def recommend_movies_by_genre(genre: str, limit: int = 5) -> str:
         "Película recomendada" if len(movies) == 1 else "Películas recomendadas"
     )
     return f"{count_text} del género '{genre}':\n" + "\n".join(lines)
+
+
+def _normalize_runtime(value: str) -> Optional[str]:
+    clean = value.strip()
+    if not clean:
+        raise ToolError("La duración no puede estar vacía")
+    if clean.lower() == "n/a":
+        return None
+    match = re.fullmatch(r"(\d+)(?:\s+min)?", clean, re.IGNORECASE)
+    if not match:
+        raise ToolError(
+            "La duración debe ser un número de minutos o tener el formato 'X min'."
+        )
+    return f"{match.group(1)} min"
+
+
+@mcp.tool()
+def edit_movie(
+    title: str,
+    movie_id: Optional[int] = None,
+    year: Optional[int] = None,
+    new_title: Optional[str] = None,
+    director: Optional[str] = None,
+    new_year: Optional[int] = None,
+    runtime: Optional[str] = None,
+    plot: Optional[str] = None,
+    poster_url: Optional[str] = None,
+    genre: Optional[str] = None,
+) -> str:
+    """Edits the fields of a movie identified by its title.
+
+    The editable fields are the same as in the REST API: title, director, year,
+    runtime, plot, poster_url and genre. Use new_title to change the title and
+    new_year to change the year, since title and year identify the movie.
+    The runtime accepts a number of minutes or "X min" and is always stored as
+    "X min"; "N/A" clears it. When the title matches several movies, an exact
+    title match takes priority. If there is still ambiguity, pass movie_id or
+    year to disambiguate.
+    """
+    if not title.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    _require_scopes(access_token, ["movies:write"])
+
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    try:
+        get_user_repo().get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    changes: dict[str, object] = {}
+    if new_title is not None:
+        if not new_title.strip():
+            raise ToolError("El título nuevo no puede estar vacío")
+        changes["title"] = new_title.strip()
+    if director is not None:
+        if not director.strip():
+            raise ToolError("El director no puede estar vacío")
+        changes["director"] = director.strip()
+    if new_year is not None:
+        if new_year < 0:
+            raise ToolError("El año no puede ser negativo")
+        changes["year"] = new_year
+    if runtime is not None:
+        changes["runtime"] = _normalize_runtime(runtime)
+    if plot is not None:
+        if not plot.strip():
+            raise ToolError("La sinopsis no puede estar vacía")
+        changes["plot"] = plot.strip()
+    if poster_url is not None:
+        if not poster_url.strip():
+            raise ToolError("La URL del póster no puede estar vacía")
+        changes["poster_url"] = poster_url.strip()
+    if genre is not None:
+        if not genre.strip():
+            raise ToolError("El género no puede estar vacío")
+        changes["genre"] = genre.strip()
+
+    if not changes:
+        raise ToolError("Debés enviar al menos un campo para editar.")
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+    result = movie_service._resolve_movie(title, movie_id, year)
+
+    if result["status"] == "not_found":
+        return f"No se encontró ninguna película con el título '{title}'."
+
+    if result["status"] == "ambiguous":
+        matches = "\n".join(
+            f"{movie.id} - {movie.title} ({movie.year})" for movie in result["movies"]
+        )
+        return (
+            f"Encontré varias películas con el título '{title}':\n"
+            f"{matches}\n"
+            "Especificá cuál querés editar por id o año."
+        )
+
+    movie = result["movie"]
+    original_title = movie.title
+    original_year = movie.year
+    movie_service.update_movie(movie.id, UpdateMovieDTO(**changes))
+
+    lines = [f"Se editó '{original_title}' ({original_year}):"]
+    for field, value in changes.items():
+        display_value = value if value is not None else "(sin valor)"
+        lines.append(f"- {field}: {display_value}")
+    return "\n".join(lines)

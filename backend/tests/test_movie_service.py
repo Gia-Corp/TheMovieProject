@@ -174,6 +174,26 @@ class TestMovieService:
         assert movie.year == 2013
         assert fake_repos.movies.movies[0].title == "Argo 2"
 
+    def test_update_movie_clears_runtime_when_none_is_provided(
+        self, fake_repos
+    ) -> None:
+        fake_repos.make_movie(movie_id=1, title="Argo", year=2012, runtime="120 min")
+        service = self._service(fake_repos)
+
+        movie = service.update_movie(1, UpdateMovieDTO(runtime=None))
+
+        assert movie.runtime is None
+
+    def test_update_movie_keeps_runtime_when_it_is_not_provided(
+        self, fake_repos
+    ) -> None:
+        fake_repos.make_movie(movie_id=1, title="Argo", year=2012, runtime="120 min")
+        service = self._service(fake_repos)
+
+        movie = service.update_movie(1, UpdateMovieDTO(title="Argo 2"))
+
+        assert movie.runtime == "120 min"
+
     def test_update_movie_raises_when_missing(self, fake_repos) -> None:
         service = self._service(fake_repos)
 
