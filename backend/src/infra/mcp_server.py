@@ -9,7 +9,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import src.settings as settings
 from src.application.auth import ExternalTokenVerifier
-from src.application.dtos import MovieWatchedErrorDTO, MovieWatchedItemDTO
+from src.application.dtos import (
+    CreateMovieDTO,
+    MovieWatchedErrorDTO,
+    MovieWatchedItemDTO,
+)
 from src.application.services import MovieService, UserService
 from src.dependencies import (
     get_external_api_movie_repo,
@@ -19,7 +23,11 @@ from src.dependencies import (
     get_watch_event_repo,
 )
 
-from .repos import MovieNotFoundError, UserNotFoundError
+from .repos import (
+    MovieAlreadyExistsError,
+    MovieNotFoundError,
+    UserNotFoundError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -461,6 +469,51 @@ def mark_movies_watched(titles: list[str], watched: bool = True) -> str:
             lines.append(f"- '{error.title}': {error.error}.")
 
     return "\n".join(lines)
+
+
+@mcp.tool()
+async def add_movie(title: str, year: Optional[int] = None) -> str:
+    """Adds a movie to the catalog given its title.
+
+    The movie data is completed from OMDb. The optional year refines the OMDb
+    lookup. If a movie with the same title already exists, the request is rejected.
+    """
+    if not title.strip():
+        raise ToolError("El título no puede estar vacío")
+
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    _require_scopes(access_token, ["movies:write"])
+
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    try:
+        get_user_repo().get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    movie_service = MovieService(
+        get_movie_repo(),
+        get_user_repo(),
+        get_watch_event_repo(),
+        get_external_api_movie_repo(),
+    )
+
+    clean_title = title.strip()
+    try:
+        movie = await movie_service.create_movie(
+            CreateMovieDTO(title=clean_title, year=year)
+        )
+    except MovieAlreadyExistsError:
+        return f"La película '{clean_title}' ya está registrada."
+    except MovieNotFoundError:
+        return f"No se encontraron datos sobre la película '{clean_title}'."
+
+    return f"Se agregó '{movie.title}' ({movie.year})."
 
 
 @mcp.tool()

@@ -13,7 +13,9 @@ class OMDBMovieRepository:
         self.api_key = api_key
 
     async def get_by_title_and_year(self, title, year):
-        params = {"t": title, "y": year, "type": "movie"}
+        params = {"t": title, "type": "movie"}
+        if year is not None:
+            params["y"] = year
 
         start_time = time.perf_counter()
         try:

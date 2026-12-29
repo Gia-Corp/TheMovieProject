@@ -227,9 +227,9 @@ class FakeWatchEventRepository:
 
 class FakeExternalMovieRepository:
     def __init__(self) -> None:
-        self.movies: dict[tuple[str, int], dict] = {}
+        self.movies: dict[tuple[str, int | None], dict] = {}
 
-    async def get_by_title_and_year(self, title: str, year: int) -> dict:
+    async def get_by_title_and_year(self, title: str, year: int | None) -> dict:
         movie = self.movies.get((title.strip().lower(), year))
         if movie is None:
             raise MovieNotFoundError()
