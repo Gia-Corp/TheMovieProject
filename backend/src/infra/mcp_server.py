@@ -9,6 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import src.settings as settings
 from src.application.auth import ExternalTokenVerifier
+from src.application.dtos import MovieWatchedErrorDTO, MovieWatchedItemDTO
 from src.application.services import MovieService, UserService
 from src.dependencies import (
     get_external_api_movie_repo,
@@ -379,6 +380,87 @@ def my_recently_watched_movies(limit: int = 5) -> str:
         else "Tus últimas películas vistas"
     )
     return f"{count_text}:\n" + "\n".join(lines)
+
+
+@mcp.tool()
+def mark_movies_watched(titles: list[str], watched: bool = True) -> str:
+    """Marks one or more movies as watched or unwatched for the authenticated user.
+
+    Receives a list of movie titles. When `watched` is true (default), marks them
+    as watched; when false, marks them as unwatched. Titles are resolved with the
+    same logic used elsewhere: an exact match (case-insensitive, trimmed) is
+    preferred over a substring match. If at least one movie is marked or unmarked
+    successfully, the response is successful and includes a "Fallos" section
+    listing the ones that could not be processed.
+    """
+    if not titles:
+        raise ToolError("Debés enviar al menos una película.")
+
+    access_token = get_access_token()
+    if access_token is None:
+        raise ToolError("Usuario no autorizado")
+
+    _require_scopes(access_token, ["watch_events:write"])
+
+    email = (access_token.claims or {}).get(settings.AUTH_PROVIDER_EMAIL_CLAIM)
+    if not email:
+        raise ToolError("Usuario no autorizado")
+
+    user_repo = get_user_repo()
+    try:
+        user = user_repo.get_by_email(email)
+    except UserNotFoundError:
+        raise ToolError("Usuario no autorizado") from None
+
+    input_errors: list[MovieWatchedErrorDTO] = []
+    item_dtos: list[MovieWatchedItemDTO] = []
+
+    for index, title in enumerate(titles):
+        if not isinstance(title, str) or not title.strip():
+            input_errors.append(
+                MovieWatchedErrorDTO(
+                    title=str(title) if title is not None else f"ítem {index + 1}",
+                    watched=watched,
+                    error="titulo_requerido: el título es obligatorio",
+                )
+            )
+            continue
+
+        item_dtos.append(
+            MovieWatchedItemDTO(
+                title=title.strip(),
+                watched=watched,
+            )
+        )
+
+    user_service = UserService(
+        user_repo,
+        get_movie_repo(),
+        get_watch_event_repo(),
+    )
+    # MIN = 2 CALLS, MAX = 6 CALLS
+    valid_items, service_errors, _ = user_service.update_my_watched_movies(
+        user.id, item_dtos
+    )
+
+    errors = input_errors + service_errors
+
+    lines: list[str] = []
+    if valid_items:
+        lines.append("Películas actualizadas con éxito:")
+        for item, movie in valid_items:
+            estado = "marcada como vista" if item.watched else "desmarcada como vista"
+            lines.append(f"- '{movie.title}' ({movie.year}): {estado}.")
+    else:
+        lines.append("No se pudo actualizar ninguna película.")
+
+    if errors:
+        lines.append("")
+        lines.append("Fallos:")
+        for error in errors:
+            lines.append(f"- '{error.title}': {error.error}.")
+
+    return "\n".join(lines)
 
 
 @mcp.tool()
