@@ -273,6 +273,9 @@ class FakeRepositories:
         plot: str | None = None,
         poster_url: str | None = None,
         genre: str | None = None,
+        imdb_rating: str | None = None,
+        rotten_tomatoes_rating: str | None = None,
+        metacritic_rating: str | None = None,
     ) -> Movie:
         movie = Movie(
             id=movie_id,
@@ -283,6 +286,9 @@ class FakeRepositories:
             plot=plot,
             poster_url=poster_url,
             genre=genre,
+            imdb_rating=imdb_rating,
+            rotten_tomatoes_rating=rotten_tomatoes_rating,
+            metacritic_rating=metacritic_rating,
         )
         self.movies.movies.append(movie)
         return movie

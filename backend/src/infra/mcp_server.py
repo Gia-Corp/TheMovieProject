@@ -303,6 +303,12 @@ def about_movie(
         lines.append(f"Duración: {movie.runtime}")
     if movie.genre:
         lines.append(f"Género: {movie.genre}")
+    if movie.imdb_rating:
+        lines.append(f"IMDB: {movie.imdb_rating}")
+    if movie.rotten_tomatoes_rating:
+        lines.append(f"Rotten Tomatoes: {movie.rotten_tomatoes_rating}")
+    if movie.metacritic_rating:
+        lines.append(f"Metacritic: {movie.metacritic_rating}")
     return "\n".join(lines)
 
 

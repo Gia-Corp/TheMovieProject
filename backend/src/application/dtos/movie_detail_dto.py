@@ -11,4 +11,7 @@ class MovieDetailDTO(BaseModel):
     runtime: str | None
     plot: str | None
     poster_url: str | None
+    imdb_rating: str | None
+    rotten_tomatoes_rating: str | None
+    metacritic_rating: str | None
     watched_by: DetailWatchedByDTO

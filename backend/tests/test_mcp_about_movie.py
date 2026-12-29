@@ -40,6 +40,9 @@ class TestAboutMovieTool:
             runtime="136 min",
             plot="Una hacker descubre que la realidad es una simulación.",
             genre="Action, Sci-Fi",
+            imdb_rating="7.5/10",
+            rotten_tomatoes_rating="90%",
+            metacritic_rating="72/100",
         )
 
         with patched_repos(fake_repos):
@@ -50,6 +53,11 @@ class TestAboutMovieTool:
         assert "Director: Lana Wachowski, Lilly Wachowski" in result
         assert "Duración: 136 min" in result
         assert "Género: Action, Sci-Fi" in result
+        assert result.splitlines()[-3:] == [
+            "IMDB: 7.5/10",
+            "Rotten Tomatoes: 90%",
+            "Metacritic: 72/100",
+        ]
 
     def test_omits_missing_complementary_data(self, fake_repos) -> None:
         fake_repos.make_movie(
@@ -67,6 +75,25 @@ class TestAboutMovieTool:
         assert "Director: Lana Wachowski" in result
         assert "Duración:" not in result
         assert "Género:" not in result
+        assert "IMDB:" not in result
+        assert "Rotten Tomatoes:" not in result
+        assert "Metacritic:" not in result
+
+    def test_includes_only_present_ratings(self, fake_repos) -> None:
+        fake_repos.make_movie(
+            movie_id=1,
+            title="Matrix",
+            year=1999,
+            plot="Una hacker descubre que la realidad es una simulación.",
+            imdb_rating="8.7/10",
+        )
+
+        with patched_repos(fake_repos):
+            result = about_movie("Matrix")
+
+        assert "IMDB: 8.7/10" in result
+        assert "Rotten Tomatoes:" not in result
+        assert "Metacritic:" not in result
 
     def test_prefers_exact_title_match_among_substring_matches(
         self, fake_repos

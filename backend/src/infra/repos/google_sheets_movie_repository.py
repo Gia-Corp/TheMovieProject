@@ -30,7 +30,7 @@ class GoogleSheetsMovieRepository:
 
         start_time = time.perf_counter()
         try:
-            rows = self.sheet.get(f"A{page_first_row}:H{page_last_row}")
+            rows = self.sheet.get(f"A{page_first_row}:K{page_last_row}")
             logger.info(
                 "db_operation",
                 extra={
@@ -67,6 +67,9 @@ class GoogleSheetsMovieRepository:
                 "plot",
                 "poster_url",
                 "genre",
+                "imdb_rating",
+                "rotten_tomatoes_rating",
+                "metacritic_rating",
             ],
             rows,
         )
@@ -82,6 +85,19 @@ class GoogleSheetsMovieRepository:
             runtime=movie_dict["runtime"] if "runtime" in movie_dict else None,
             poster_url=movie_dict["poster_url"] if "poster_url" in movie_dict else None,
             genre=movie_dict["genre"] if "genre" in movie_dict else None,
+            imdb_rating=(
+                movie_dict["imdb_rating"] if "imdb_rating" in movie_dict else None
+            ),
+            rotten_tomatoes_rating=(
+                movie_dict["rotten_tomatoes_rating"]
+                if "rotten_tomatoes_rating" in movie_dict
+                else None
+            ),
+            metacritic_rating=(
+                movie_dict["metacritic_rating"]
+                if "metacritic_rating" in movie_dict
+                else None
+            ),
         )
 
     def _movie_to_list(self, movie):
@@ -94,6 +110,9 @@ class GoogleSheetsMovieRepository:
             movie.plot,
             movie.poster_url,
             movie.genre,
+            movie.imdb_rating,
+            movie.rotten_tomatoes_rating,
+            movie.metacritic_rating,
         ]
 
     # 1 CALL
@@ -163,6 +182,9 @@ class GoogleSheetsMovieRepository:
                 "plot",
                 "poster_url",
                 "genre",
+                "imdb_rating",
+                "rotten_tomatoes_rating",
+                "metacritic_rating",
             ]
         )
         return list(map(self._movie_from_dict, movies_dicts))
@@ -207,7 +229,7 @@ class GoogleSheetsMovieRepository:
 
             self.sheet.update(
                 [self._movie_to_list(movie)],
-                f"A{cell.row}:H{cell.row}",
+                f"A{cell.row}:K{cell.row}",
             )
             logger.info(
                 "db_operation",

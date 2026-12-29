@@ -13,6 +13,9 @@ class Movie:
     plot: Optional[str] = None
     poster_url: Optional[str] = None
     genre: Optional[str] = None
+    imdb_rating: Optional[str] = None
+    rotten_tomatoes_rating: Optional[str] = None
+    metacritic_rating: Optional[str] = None
 
     def __post_init__(self):
         self.validate()

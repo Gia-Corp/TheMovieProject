@@ -18,6 +18,28 @@ from src.infra import (
     UserNotFoundError,
 )
 
+RATINGS_SOURCES = {
+    "Internet Movie Database": "imdb_rating",
+    "Rotten Tomatoes": "rotten_tomatoes_rating",
+    "Metacritic": "metacritic_rating",
+}
+
+
+def _extract_ratings(movie_info: dict) -> dict:
+    ratings = {field: None for field in RATINGS_SOURCES.values()}
+    raw_ratings = movie_info.get("Ratings")
+    if not isinstance(raw_ratings, list):
+        return ratings
+
+    for rating in raw_ratings:
+        if not isinstance(rating, dict):
+            continue
+        field = RATINGS_SOURCES.get(rating.get("Source"))
+        value = rating.get("Value")
+        if field and value and value != "N/A":
+            ratings[field] = value
+    return ratings
+
 
 class MovieService:
     def __init__(
@@ -81,6 +103,7 @@ class MovieService:
                 raise UserNotFoundError()
 
         genre = movie_dto.genre or movie_info.get("Genre")
+        ratings = _extract_ratings(movie_info)
 
         movie = Movie(
             id=1,
@@ -91,6 +114,9 @@ class MovieService:
             plot=movie_info["Plot"] if movie_info["Plot"] != "N/A" else None,
             poster_url=movie_info["Poster"] if movie_info["Poster"] != "N/A" else None,
             genre=genre if genre and genre != "N/A" else None,
+            imdb_rating=ratings["imdb_rating"],
+            rotten_tomatoes_rating=ratings["rotten_tomatoes_rating"],
+            metacritic_rating=ratings["metacritic_rating"],
         )
         movie = self._movie_repo.add(movie)  # 2 CALLS
 

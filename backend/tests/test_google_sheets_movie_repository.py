@@ -49,7 +49,7 @@ class TestGoogleSheetsMovieRepository:
 
         repo = GoogleSheetsMovieRepository(movies_sheet)
         repo.get_all_by_page(Page(2, 2))
-        movies_sheet.get.assert_called_with("A4:H5")
+        movies_sheet.get.assert_called_with("A4:K5")
 
     def test_movie_repo_to_fetch_correct_sheet_range_when_different_page_size(self):
         movies_sheet = Mock()
@@ -98,7 +98,7 @@ class TestGoogleSheetsMovieRepository:
 
         repo = GoogleSheetsMovieRepository(movies_sheet)
         repo.get_all_by_page(Page(2, 10))
-        movies_sheet.get.assert_called_with("A12:H21")
+        movies_sheet.get.assert_called_with("A12:K21")
 
     def test_get_all_by_page_should_fail_when_is_out_of_bounds_of_the_list(self):
         with raises(PageOutOfBoundsError) as error:
@@ -145,7 +145,69 @@ class TestGoogleSheetsMovieRepository:
             "plot": "",
             "poster_url": "",
             "genre": genre,
+            "imdb_rating": "",
+            "rotten_tomatoes_rating": "",
+            "metacritic_rating": "",
         }
+
+    def test_get_all_reads_ratings_columns(self):
+        movies_sheet = self._movies_sheet_with(
+            [
+                {
+                    "director": "Ben Affleck",
+                    "title": "Argo",
+                    "year": 2012,
+                    "id": 1,
+                    "runtime": "",
+                    "plot": "",
+                    "poster_url": "",
+                    "genre": "Drama, Thriller",
+                    "imdb_rating": "7.5/10",
+                    "rotten_tomatoes_rating": "90%",
+                    "metacritic_rating": "72/100",
+                }
+            ]
+        )
+
+        movies = GoogleSheetsMovieRepository(movies_sheet).get_all()
+
+        assert movies[0].imdb_rating == "7.5/10"
+        assert movies[0].rotten_tomatoes_rating == "90%"
+        assert movies[0].metacritic_rating == "72/100"
+
+    def test_save_writes_ratings_columns(self):
+        movies_sheet = Mock()
+        movies_sheet.find.return_value = Mock(row=2)
+        movie = Movie(
+            id=1,
+            title="Argo",
+            director="Ben Affleck",
+            year=2012,
+            imdb_rating="7.5/10",
+            rotten_tomatoes_rating="90%",
+            metacritic_rating="72/100",
+        )
+
+        GoogleSheetsMovieRepository(movies_sheet).save(movie)
+
+        movies_sheet.update.assert_called_once_with(
+            [
+                [
+                    "Ben Affleck",
+                    "Argo",
+                    2012,
+                    1,
+                    None,
+                    None,
+                    None,
+                    None,
+                    "7.5/10",
+                    "90%",
+                    "72/100",
+                ]
+            ],
+            "A2:K2",
+        )
 
     def test_get_all_by_criteria_filters_by_title(self):
         movies_sheet = self._movies_sheet_with(

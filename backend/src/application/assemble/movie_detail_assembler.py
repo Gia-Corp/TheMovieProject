@@ -35,5 +35,8 @@ class MovieDetailAssembler:
             runtime=movie.runtime,
             plot=movie.plot,
             poster_url=movie.poster_url,
+            imdb_rating=movie.imdb_rating,
+            rotten_tomatoes_rating=movie.rotten_tomatoes_rating,
+            metacritic_rating=movie.metacritic_rating,
             watched_by=watched_by,
         )

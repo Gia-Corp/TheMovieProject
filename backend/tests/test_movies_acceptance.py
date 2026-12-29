@@ -10,6 +10,11 @@ def _seed_external_movie(fake_repos, title: str = "Argo", year: int = 2012) -> N
         "Plot": "N/A",
         "Poster": "N/A",
         "Genre": "Drama, Thriller",
+        "Ratings": [
+            {"Source": "Internet Movie Database", "Value": "7.5/10"},
+            {"Source": "Rotten Tomatoes", "Value": "90%"},
+            {"Source": "Metacritic", "Value": "72/100"},
+        ],
     }
 
 
@@ -36,6 +41,9 @@ class TestMoviesAcceptance:
         assert body["plot"] is None
         assert body["poster_url"] is None
         assert body["genre"] == "Drama, Thriller"
+        assert body["imdb_rating"] == "7.5/10"
+        assert body["rotten_tomatoes_rating"] == "90%"
+        assert body["metacritic_rating"] == "72/100"
 
         assert len(fake_repos.movies.movies) == 1
         movie = fake_repos.movies.movies[0]
@@ -56,6 +64,44 @@ class TestMoviesAcceptance:
         movie = response.json()["movies"][0]
         assert movie["title"] == "Argo"
         assert movie["genre"] == "Drama, Thriller"
+
+    def test_get_movie_detail_includes_ratings(
+        self, client: TestClient, fake_repos
+    ) -> None:
+        fake_repos.make_movie(
+            movie_id=1,
+            title="Argo",
+            imdb_rating="7.5/10",
+            rotten_tomatoes_rating="90%",
+            metacritic_rating="72/100",
+        )
+
+        response = client.get("/api/movies/1")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["imdb_rating"] == "7.5/10"
+        assert body["rotten_tomatoes_rating"] == "90%"
+        assert body["metacritic_rating"] == "72/100"
+
+    def test_get_movies_list_does_not_include_ratings(
+        self, client: TestClient, fake_repos
+    ) -> None:
+        fake_repos.make_movie(
+            movie_id=1,
+            title="Argo",
+            imdb_rating="7.5/10",
+            rotten_tomatoes_rating="90%",
+            metacritic_rating="72/100",
+        )
+
+        response = client.get("/api/movies?page=1&size=10")
+
+        assert response.status_code == 200
+        movie = response.json()["movies"][0]
+        assert "imdb_rating" not in movie
+        assert "rotten_tomatoes_rating" not in movie
+        assert "metacritic_rating" not in movie
 
     def test_get_movies_includes_watcher_user_ids(
         self, client: TestClient, fake_repos

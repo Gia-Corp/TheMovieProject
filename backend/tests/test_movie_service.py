@@ -22,6 +22,11 @@ def _seed_external_movie(fake_repos, title: str = "Argo", year: int = 2012) -> N
         "Plot": "N/A",
         "Poster": "N/A",
         "Genre": "Drama, Thriller",
+        "Ratings": [
+            {"Source": "Internet Movie Database", "Value": "7.5/10"},
+            {"Source": "Rotten Tomatoes", "Value": "90%"},
+            {"Source": "Metacritic", "Value": "72/100"},
+        ],
     }
 
 
@@ -117,6 +122,50 @@ class TestMovieService:
         assert movie.runtime is None
         assert movie.plot is None
         assert movie.poster_url is None
+
+    def test_create_movie_maps_omdb_ratings(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1)
+        _seed_external_movie(fake_repos)
+        service = self._service(fake_repos)
+
+        movie = asyncio.run(
+            service.create_movie(CreateMovieDTO(title="Argo", year=2012))
+        )
+
+        assert movie.imdb_rating == "7.5/10"
+        assert movie.rotten_tomatoes_rating == "90%"
+        assert movie.metacritic_rating == "72/100"
+
+    def test_create_movie_maps_missing_ratings_to_none(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1)
+        _seed_external_movie(fake_repos)
+        fake_repos.external_api.movies[("argo", 2012)].pop("Ratings")
+        service = self._service(fake_repos)
+
+        movie = asyncio.run(
+            service.create_movie(CreateMovieDTO(title="Argo", year=2012))
+        )
+
+        assert movie.imdb_rating is None
+        assert movie.rotten_tomatoes_rating is None
+        assert movie.metacritic_rating is None
+
+    def test_create_movie_maps_na_ratings_to_none(self, fake_repos) -> None:
+        fake_repos.make_user(user_id=1)
+        _seed_external_movie(fake_repos)
+        fake_repos.external_api.movies[("argo", 2012)]["Ratings"] = [
+            {"Source": "Internet Movie Database", "Value": "N/A"},
+            {"Source": "Rotten Tomatoes", "Value": "90%"},
+        ]
+        service = self._service(fake_repos)
+
+        movie = asyncio.run(
+            service.create_movie(CreateMovieDTO(title="Argo", year=2012))
+        )
+
+        assert movie.imdb_rating is None
+        assert movie.rotten_tomatoes_rating == "90%"
+        assert movie.metacritic_rating is None
 
     def test_create_movie_prefers_dto_genre(self, fake_repos) -> None:
         fake_repos.make_user(user_id=1)
