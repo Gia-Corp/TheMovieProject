@@ -152,6 +152,15 @@ class MovieService:
         if movie_dto.genre:
             movie.genre = movie_dto.genre
 
+        if "imdb_rating" in movie_dto.model_fields_set:
+            movie.imdb_rating = movie_dto.imdb_rating
+
+        if "rotten_tomatoes_rating" in movie_dto.model_fields_set:
+            movie.rotten_tomatoes_rating = movie_dto.rotten_tomatoes_rating
+
+        if "metacritic_rating" in movie_dto.model_fields_set:
+            movie.metacritic_rating = movie_dto.metacritic_rating
+
         movie.validate()
         return self._movie_repo.save(movie)  # 2 CALLS
 

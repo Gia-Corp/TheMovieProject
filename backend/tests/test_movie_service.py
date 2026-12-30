@@ -243,6 +243,41 @@ class TestMovieService:
 
         assert movie.runtime == "120 min"
 
+    def test_update_movie_changes_ratings(self, fake_repos) -> None:
+        fake_repos.make_movie(movie_id=1, title="Argo", year=2012)
+        service = self._service(fake_repos)
+
+        movie = service.update_movie(
+            1,
+            UpdateMovieDTO(
+                imdb_rating="7.5/10",
+                rotten_tomatoes_rating="90%",
+                metacritic_rating="72/100",
+            ),
+        )
+
+        assert movie.imdb_rating == "7.5/10"
+        assert movie.rotten_tomatoes_rating == "90%"
+        assert movie.metacritic_rating == "72/100"
+        assert fake_repos.movies.movies[0].imdb_rating == "7.5/10"
+
+    def test_update_movie_keeps_ratings_when_not_provided(self, fake_repos) -> None:
+        fake_repos.make_movie(
+            movie_id=1,
+            title="Argo",
+            year=2012,
+            imdb_rating="7.5/10",
+            rotten_tomatoes_rating="90%",
+            metacritic_rating="72/100",
+        )
+        service = self._service(fake_repos)
+
+        movie = service.update_movie(1, UpdateMovieDTO(title="Argo 2"))
+
+        assert movie.imdb_rating == "7.5/10"
+        assert movie.rotten_tomatoes_rating == "90%"
+        assert movie.metacritic_rating == "72/100"
+
     def test_update_movie_raises_when_missing(self, fake_repos) -> None:
         service = self._service(fake_repos)
 

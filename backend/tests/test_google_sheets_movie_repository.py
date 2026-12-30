@@ -175,6 +175,17 @@ class TestGoogleSheetsMovieRepository:
         assert movies[0].rotten_tomatoes_rating == "90%"
         assert movies[0].metacritic_rating == "72/100"
 
+    def test_get_all_maps_empty_ratings_to_none(self):
+        movies_sheet = self._movies_sheet_with(
+            [self._record(1, "Argo", "Ben Affleck", 2012, "Drama, Thriller")]
+        )
+
+        movies = GoogleSheetsMovieRepository(movies_sheet).get_all()
+
+        assert movies[0].imdb_rating is None
+        assert movies[0].rotten_tomatoes_rating is None
+        assert movies[0].metacritic_rating is None
+
     def test_save_writes_ratings_columns(self):
         movies_sheet = Mock()
         movies_sheet.find.return_value = Mock(row=2)

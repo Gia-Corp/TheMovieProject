@@ -85,19 +85,9 @@ class GoogleSheetsMovieRepository:
             runtime=movie_dict["runtime"] if "runtime" in movie_dict else None,
             poster_url=movie_dict["poster_url"] if "poster_url" in movie_dict else None,
             genre=movie_dict["genre"] if "genre" in movie_dict else None,
-            imdb_rating=(
-                movie_dict["imdb_rating"] if "imdb_rating" in movie_dict else None
-            ),
-            rotten_tomatoes_rating=(
-                movie_dict["rotten_tomatoes_rating"]
-                if "rotten_tomatoes_rating" in movie_dict
-                else None
-            ),
-            metacritic_rating=(
-                movie_dict["metacritic_rating"]
-                if "metacritic_rating" in movie_dict
-                else None
-            ),
+            imdb_rating=movie_dict.get("imdb_rating") or None,
+            rotten_tomatoes_rating=movie_dict.get("rotten_tomatoes_rating") or None,
+            metacritic_rating=movie_dict.get("metacritic_rating") or None,
         )
 
     def _movie_to_list(self, movie):

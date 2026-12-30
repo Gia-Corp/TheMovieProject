@@ -10,3 +10,6 @@ class UpdateMovieDTO(BaseModel):
     plot: Optional[str] = Field(None, min_length=1)
     poster_url: Optional[str] = Field(None, min_length=1)
     genre: Optional[str] = Field(None, min_length=1)
+    imdb_rating: Optional[str] = Field(None, min_length=1)
+    rotten_tomatoes_rating: Optional[str] = Field(None, min_length=1)
+    metacritic_rating: Optional[str] = Field(None, min_length=1)
